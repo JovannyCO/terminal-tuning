@@ -8,6 +8,9 @@ SYNC=$PRUEBAS/../scripts/git-sync.sh F=$PRUEBAS/github-falso
 E=$(mktemp -d /tmp/tunning-prueba-pr.XXXXXX)
 export GITHUB_FALSO=$E/github GH_ESTADO=$E/gh GIT_SSH_COMMAND=$F/ssh PATH=$F:$PATH
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false
+# Configuración global y de la App aisladas: tu ~/.gitconfig y tu clave no entran en la prueba.
+export GIT_CONFIG_GLOBAL=$E/gitconfig GIT_CONFIG_NOSYSTEM=1 XDG_CONFIG_HOME=$E/config
+printf '[user]\n\tname = Persona Prueba\n\temail = prueba@example.invalid\n' > "$GIT_CONFIG_GLOBAL"
 mkdir -p "$GITHUB_FALSO/prueba" "$GH_ESTADO"
 ok=0 mal=0
 SECCION=''
@@ -42,7 +45,7 @@ afirmar 'un PR ya listo no se toca' '[[ $estado == 0 ]] && ! tail -n +"$((lineas
 seccion '2a. Si el responsable es el autor del PR: avisa y no le asigna el PR'
 echo revisora > "$GH_ESTADO/yo"; echo revisora > "$GH_ESTADO/2/autor"
 correr --tunning-mode=syncPR; estado=$?
-afirmar 'avisa con la salida y no asigna' '[[ $estado == 0 ]] && grep -q "GitHub no deja pedir la revisión del PR #2 a su autor (revisora): configura tunning.prAutor" "$E/salida.log" && ! en_log "issues/2/assignees"'
+afirmar 'avisa con la salida y no asigna' '[[ $estado == 0 ]] && grep -q "GitHub no deja pedir la revisión del PR #2 a su autor (revisora): configura una App de los PR" "$E/salida.log" && ! en_log "issues/2/assignees"'
 rm -f "$GH_ESTADO/yo"; echo autor > "$GH_ESTADO/2/autor"
 
 seccion '2b. Si gh no puede leer los cierres, se detiene sin duplicar issue ni fusionar'
@@ -87,28 +90,29 @@ correr --tunning-mode=syncPRmerge "Para fusionar"; estado=$?
 pr=$(grep -o 'PR #[0-9]* creado' "$E/salida.log" | grep -o '[0-9]*')
 afirmar 'borrador, asignado y sin fusionar' '[[ $estado != 0 && -n $pr && $(cat "$GH_ESTADO/$pr/borrador") == true ]] && en_log "issues/$pr/assignees -f assignees\[\]=revisora" && ! en_log "pr merge $pr"'
 
-seccion '7. tunning.prAutor: otra cuenta crea issue y PR; el responsable revisa'
-git switch -q 30-trabajo; git switch -qc 32-robot; git config tunning.prAutor robot
+seccion '7. tunning.prApp: una GitHub App crea issue y PR; el responsable revisa'
+git switch -q 30-trabajo; git switch -qc 32-app; git config tunning.prApp 12345
 git config tunning.test 'echo "TOKEN-EN-PRUEBAS=[${GH_TOKEN:-}]"'
-echo robot >> a.txt; antes=$(git rev-parse HEAD)
-correr --tunning-mode=syncPR "Por robot"; estado=$?
-afirmar 'sin sesión de la cuenta y sin terminal: se detiene antes de confirmar' '[[ $estado != 0 && $(git rev-parse HEAD) == "$antes" ]] && grep -q "La cuenta robot (tunning.prAutor) no tiene sesión en gh" "$E/salida.log"'
-mkdir -p "$GH_ESTADO/cuentas"; touch "$GH_ESTADO/cuentas/robot"; lineas=$(wc -l < "$GH_ESTADO/log")
-correr --tunning-mode=syncPR "Por robot"; estado=$?
+echo app >> a.txt; antes=$(git rev-parse HEAD)
+correr --tunning-mode=syncPR "Por la App"; estado=$?
+afirmar 'sin clave: se detiene antes de confirmar' '[[ $estado != 0 && $(git rev-parse HEAD) == "$antes" ]] && grep -q "Falta la clave de la App de los PR" "$E/salida.log"'
+mkdir -p "$XDG_CONFIG_HOME/tunning"; openssl genrsa -out "$XDG_CONFIG_HOME/tunning/app-pr.pem" 2048 2>/dev/null
+openssl rsa -in "$XDG_CONFIG_HOME/tunning/app-pr.pem" -pubout -out "$GH_ESTADO/app.pub" 2>/dev/null; echo 12345 > "$GH_ESTADO/app-id"
+touch "$GH_ESTADO/app-sin-instalar"
+correr --tunning-mode=syncPR "Por la App"; estado=$?
+afirmar 'sin instalar en el repositorio: se detiene antes de confirmar' '[[ $estado != 0 && $(git rev-parse HEAD) == "$antes" ]] && grep -q "La App de los PR no está instalada en prueba/pr" "$E/salida.log"'
+rm -f "$GH_ESTADO/app-sin-instalar"; lineas=$(wc -l < "$GH_ESTADO/log")
+correr --tunning-mode=syncPR "Por la App"; estado=$?
 nuevas() { tail -n +"$((lineas+1))" "$GH_ESTADO/log"; }
-afirmar 'publica con la cuenta robot' '[[ $estado == 0 ]] && nuevas | grep -q "^\[token-robot\] pr create" && nuevas | grep -q "^\[token-robot\] issue create"'
+afirmar 'JWT firmado con la clave y verificado: token de instalación' 'nuevas | grep -q "^\[curl\] JWT válido https://api.github.com/repos/prueba/pr/installation" && nuevas | grep -q "^\[curl\] JWT válido https://api.github.com/app/installations/77/access_tokens"'
+afirmar 'la App crea issue y PR' '[[ $estado == 0 ]] && nuevas | grep -q "^\[token-app-prueba\[bot\]\] pr create" && nuevas | grep -q "^\[token-app-prueba\[bot\]\] issue create"'
 pr=$(grep -o 'PR #[0-9]* creado' "$E/salida.log" | grep -o '[0-9]*')
-afirmar 'tu sesión invita a robot y robot acepta con su token' 'nuevas | grep -q "^\[\] api -X PUT repos/prueba/pr/collaborators/robot -f permission=push" && nuevas | grep -q "^\[token-robot\] api -X PATCH user/repository_invitations/1" && grep -q "robot tiene ahora permiso de escritura en prueba/pr" "$E/salida.log"'
-afirmar 'pide la revisión a la responsable y no le asigna el PR' '[[ -n $pr ]] && nuevas | grep -q "^\[token-robot\] api -X POST repos/prueba/pr/pulls/$pr/requested_reviewers -f reviewers\[\]=revisora" && ! nuevas | grep -q "issues/$pr/assignees"'
-afirmar 'el token no llega a las comprobaciones' 'grep -q "TOKEN-EN-PRUEBAS=\[\]" "$E/salida.log"'
-afirmar 'el token no aparece en la línea de comandos' '! sed "s/^\[[^]]*\] //" "$GH_ESTADO/log" | grep -q token-'
+afirmar 'pide la revisión a la responsable y no le asigna el PR' '[[ -n $pr ]] && nuevas | grep -q "requested_reviewers -f reviewers\[\]=revisora" && grep -q "Revisión del PR #$pr pedida a revisora" "$E/salida.log" && ! nuevas | grep -q "issues/$pr/assignees"'
+afirmar 'ni el token ni el JWT llegan a las comprobaciones' 'grep -q "TOKEN-EN-PRUEBAS=\[\]" "$E/salida.log"'
+afirmar 'ni el token ni el JWT aparecen en la línea de comandos' '! sed "s/^\[[^ ]*\] //" "$GH_ESTADO/log" | grep -q "token-\|eyJ"'
 lineas=$(wc -l < "$GH_ESTADO/log")
 correr --tunning-mode=syncPRmerge; estado=$?
-afirmar 'syncPRmerge usa la cuenta activa' '[[ -n $(nuevas) ]] && ! nuevas | grep -q "^\[token-"'
-rm -f "$GH_ESTADO/cuentas/robot"; echo robot > "$GH_ESTADO/login-como"; echo mas >> a.txt
-correr_tty '' --tunning-mode=syncPR "Robot con terminal"; estado=$?
-afirmar 'con escritura ya concedida no vuelve a invitar' '[[ $(grep -c "api -X PUT repos/prueba/pr/collaborators/robot" "$GH_ESTADO/log") == 1 ]]'
-afirmar 'con terminal: gh auth login, vuelve a la cuenta activa y publica' '[[ $estado == 0 ]] && grep -q "inicia sesión en gh como robot" "$E/salida.log" && en_log "auth switch --hostname github.com --user autor" && [[ $(git -C "$GITHUB_FALSO/prueba/pr.git" rev-parse 32-robot) == $(git rev-parse HEAD) ]]'
+afirmar 'syncPRmerge usa tu cuenta' '[[ -n $(nuevas) ]] && ! nuevas | grep -q "^\[token-\|^\[curl\]"'
 
 seccion '8. git syncPRlist: fuera de un repo, sin repetidos, orden natural, bots aparte'
 B=$GH_ESTADO/busqueda; mkdir -p "$B"
@@ -131,7 +135,7 @@ correr --tunning-mode=sync --bots; estado=$?
 afirmar '--bots solo vale en syncPRlist' '[[ $estado != 0 ]] && grep -q -- "--bots solo vale en syncPRlist" "$E/salida.log"'
 
 seccion '9. --descripcion: memoria de lo hecho por IA en el PR'
-git config --unset tunning.prAutor; git config --unset tunning.test; rm -f "$GH_ESTADO/login-como"
+git config --unset tunning.prApp; git config --unset tunning.test
 git switch -q 30-trabajo; git switch -qc 35-ia; echo ia >> a.txt
 correr --tunning-mode=syncPR "Cambio de IA" --descripcion "Resumen uno."; estado=$?
 pr=$(grep -o 'PR #[0-9]* creado' "$E/salida.log" | grep -o '[0-9]*'); asunto1=$(git log -1 --format=%s --no-merges)

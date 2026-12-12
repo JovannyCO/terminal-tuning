@@ -2,19 +2,16 @@
 # gh con estado en $GH_ESTADO: solo lo que usa git-sync.sh.
 set -euo pipefail
 E=$GH_ESTADO; printf '[%s] %s\n' "${GH_TOKEN:-}" "$*" >> "$E/log"; todo=" $* "
-# Identidad: la del token (token-<login>) o la cuenta activa.
+# Identidad: la del token (token-<login>, p. ej. el de la App) o la cuenta activa.
 yo() { if [[ -n ${GH_TOKEN:-} ]]; then echo "${GH_TOKEN#token-}"; else cat "$E/yo" 2>/dev/null || echo autor; fi; }
 valor() { local clave=$1; shift; while (($#)); do [[ $1 == "$clave" ]] && { printf '%s' "$2"; return; }; shift; done; }
 nuevo() { local n; n=$(( $(cat "$E/contador" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$E/contador"; mkdir -p "$E/$n"; echo "$n"; }
 slug=$(valor -R "$@")
 case "$1 $2" in
   "auth status") [[ ! -e $E/sin-sesion ]] ;;
-  "auth login") rm -f "$E/sin-sesion"; if [[ -e $E/login-como ]]; then mkdir -p "$E/cuentas"; touch "$E/cuentas/$(cat "$E/login-como")"; fi ;;
-  "auth token") u=$(valor --user "$@"); [[ -e $E/cuentas/$u ]] && echo "token-$u" ;;
-  "auth switch") : ;;
+  "auth login") rm -f "$E/sin-sesion" ;;
   "repo view") echo main ;;
   "api user") yo ;;
-  "api repos/"*/permission) u=${2%/permission}; u=${u##*/}; cat "$E/permisos/$u" 2>/dev/null || echo none ;;
   "issue create") n=$(nuevo); valor --title "$@" > "$E/$n/titulo"; valor --body "$@" > "$E/$n/cuerpo"; echo OPEN > "$E/$n/estado"; echo "https://github.com/$slug/issues/$n" ;;
   "issue view") n=$3
      if [[ $todo == *" state,body "* ]]; then [[ $(cat "$E/$n/estado") != OPEN ]] || cat "$E/$n/cuerpo"; else cat "$E/$n/titulo"; fi ;;
@@ -29,9 +26,6 @@ case "$1 $2" in
   "api -X")
      # Como GitHub: 422 si el revisor es el autor del PR.
      if [[ $4 == */requested_reviewers ]]; then n=${4%/requested_reviewers}; n=${n##*/}; [[ $todo != *" reviewers[]=$(cat "$E/$n/autor" 2>/dev/null) "* ]] || exit 1; fi
-     # Invitación de colaborador (PUT) y aceptación por la cuenta invitada (PATCH).
-     if [[ $3 == PUT && $4 == repos/*/collaborators/* ]]; then mkdir -p "$E/invitaciones"; i=$(( $(ls "$E/invitaciones" | wc -l) + 1 )); echo "${4##*/}" > "$E/invitaciones/$i"; echo "$i"; exit 0; fi
-     if [[ $3 == PATCH && $4 == user/repository_invitations/* ]]; then u=$(cat "$E/invitaciones/${4##*/}"); [[ $(yo) == "$u" ]] || exit 1; mkdir -p "$E/permisos"; echo write > "$E/permisos/$u"; exit 0; fi
      if [[ $3 == GET && $4 == search/issues ]]; then cat "$E/busqueda/dependabot" 2>/dev/null || echo 0; exit 0; fi
      if [[ $3 == PATCH && $4 == repos/*/pulls/* ]]; then n=${4##*/}; for a; do [[ $a == body=* ]] && printf '%s' "${a#body=}" > "$E/$n/cuerpo"; done; fi ;;
   "search prs") for a; do case $a in --owner=*|--author=*|--assignee=*|--review-requested=*) k=${a%%=*}; k=${k#--} ;; esac; done

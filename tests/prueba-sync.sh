@@ -5,6 +5,9 @@ set -uo pipefail
 SYNC=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/scripts/git-sync.sh
 E=$(mktemp -d /tmp/tunning-prueba-sync.XXXXXX)
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always GIT_CONFIG_KEY_1=commit.gpgsign GIT_CONFIG_VALUE_1=false
+# Configuración global aislada: tu ~/.gitconfig no entra en la prueba.
+export GIT_CONFIG_GLOBAL=$E/gitconfig GIT_CONFIG_NOSYSTEM=1
+printf '[user]\n\tname = Persona Prueba\n\temail = prueba@example.invalid\n' > "$GIT_CONFIG_GLOBAL"
 ok=0 mal=0
 SECCION=''
 seccion() { SECCION=$1; }
@@ -133,9 +136,9 @@ git -C "$E/solo" merge --abort
 seccion '16. Identidad: sin terminal se detiene; con terminal se pide y va a ~/.gitconfig'
 casa=$E/casa; mkdir -p "$casa"
 git init -q -b main "$E/nuevo"; git init -q --bare -b main "$E/nuevo.git"; git -C "$E/nuevo" remote add origin "$E/nuevo.git"; echo n > "$E/nuevo/n.txt"
-HOME=$casa XDG_CONFIG_HOME=$casa/.config GIT_CONFIG_NOSYSTEM=1 sync "$E/nuevo" --tunning-mode=sync "identidad"; estado=$?
+HOME=$casa XDG_CONFIG_HOME=$casa/.config GIT_CONFIG_GLOBAL=$casa/.gitconfig sync "$E/nuevo" --tunning-mode=sync "identidad"; estado=$?
 afirmar 'sin terminal se detiene' '[[ $estado != 0 ]] && grep -q "Falta user.name" "$E/salida.log"'
-HOME=$casa XDG_CONFIG_HOME=$casa/.config GIT_CONFIG_NOSYSTEM=1 sync_tty "$E/nuevo" 'Persona Prueba\nprueba@example.invalid\n' --tunning-mode=sync "identidad"; estado=$?
+HOME=$casa XDG_CONFIG_HOME=$casa/.config GIT_CONFIG_GLOBAL=$casa/.gitconfig sync_tty "$E/nuevo" 'Persona Prueba\nprueba@example.invalid\n' --tunning-mode=sync "identidad"; estado=$?
 afirmar 'con terminal la guarda y publica' '[[ $estado == 0 && $(git config -f "$casa/.gitconfig" user.email) == prueba@example.invalid && $(punta nuevo main) == $(git -C "$E/nuevo" rev-parse HEAD) ]]'
 
 seccion '17. syncPR en la base: sin terminal se niega; con terminal pide una rama (gh simulado, sin red)'

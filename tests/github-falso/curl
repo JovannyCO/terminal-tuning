@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# curl simulado para la App de los PR: verifica el JWT (cabecera por -H @-) con la clave pública y responde como GitHub.
+set -euo pipefail
+E=$GH_ESTADO url=${*: -1} cabecera=$(cat)
+jwt=${cabecera#Authorization: Bearer }
+IFS=. read -r h c f <<< "$jwt"
+b64d() { local s=${1//-/+}; s=${s//_//}; while (( ${#s} % 4 )); do s+='='; done; printf '%s' "$s" | base64 -d; }
+printf '%s.%s' "$h" "$c" > "$E/jwt-datos"; b64d "$f" > "$E/jwt-firma"
+openssl dgst -sha256 -verify "$E/app.pub" -signature "$E/jwt-firma" "$E/jwt-datos" >/dev/null 2>&1 &&
+    [[ $(b64d "$c") == *'"iss":"'"$(cat "$E/app-id")"'"'* ]] || { printf '[curl] JWT inválido %s\n' "$url" >> "$E/log"; exit 22; }
+printf '[curl] JWT válido %s\n' "$url" >> "$E/log"
+case $url in
+    */repos/*/installation) [[ ! -e $E/app-sin-instalar ]] || exit 22
+        printf '{"id":77,"client_id":"Iv1.x","account":{"login":"prueba","id":5},"app_slug":"app-prueba"}' ;;
+    */app/installations/77/access_tokens) printf '{"token":"token-app-prueba[bot]","expires_at":"2026-12-12T13:00:00Z"}' ;;
+    *) exit 22 ;;
+esac

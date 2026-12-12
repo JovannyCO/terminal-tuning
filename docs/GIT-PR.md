@@ -77,8 +77,8 @@ En cada repositorio con remoto en github.com y commits frente a su base:
   `git syncPR` deja el PR listo para revisión (también marca listo uno en
   borrador) y solo le pide la revisión a esa persona, para que apruebe, rechace o
   pida cambios: nunca le asigna el PR. GitHub no permite pedírsela al autor del
-  PR, que es la cuenta que lo crea; el alias lo avisa y la salida es una
-  [cuenta de los PR](#cuenta-de-los-pr). `git syncPRmerge` crea el PR en borrador
+  PR, que es quien lo crea; el alias lo avisa y la salida es una
+  [App de los PR](#app-de-los-pr). `git syncPRmerge` crea el PR en borrador
   y se lo asigna.
 - **Metadatos:** el PR hereda del issue las etiquetas, el hito y los Projects,
   con sus campos de selección única e iteración. También hereda del issue de
@@ -86,31 +86,33 @@ En cada repositorio con remoto en github.com y commits frente a su base:
   falla, avisa sin detenerse. Para los Projects, `gh` necesita el permiso
   `project` (`gh auth refresh -s project`).
 
-## Cuenta de los PR
+## App de los PR
 
-El autor de un PR es la cuenta de `gh` que lo crea, y GitHub no deja que el autor
-revise su propio PR. Con `tunning.prAutor`, `git syncPR` crea y actualiza el issue
-y el PR con otra cuenta tuya, y tú quedas solo como revisor: puedes aprobar,
-rechazar o pedir cambios. Los commits siguen siendo tuyos, con tu identidad y tu firma. El token
-de esa cuenta solo llega a `gh`: no lo reciben git ni las comprobaciones.
-`git syncPRmerge` usa tu cuenta activa.
+El autor de un PR es quien lo crea, y GitHub no deja que el autor revise su propio
+PR. Con `tunning.prApp`, `git syncPR` crea y actualiza el issue y el PR con una
+GitHub App tuya (autor `<app>[bot]`, como Copilot), y tú quedas solo como revisor:
+puedes aprobar, rechazar o pedir cambios. No hay una segunda cuenta en la terminal.
+Los commits y el `push` siguen siendo tuyos, con tu identidad y tu firma.
+La App firma un JWT con su clave privada (`openssl`) y lo cambia por un token de
+instalación de una hora; ni el JWT ni el token llegan a git, a las comprobaciones
+o a la línea de comandos. `git syncPRmerge` usa tu cuenta.
 
 Preparación, una sola vez:
 
-1. Crea la cuenta; GitHub permite una cuenta de máquina por persona, solo para
-   automatización. No hace falta invitarla a cada repositorio: la primera vez que
-   `git syncPR` publica en uno, tu sesión la invita con permiso de escritura y la
-   suya acepta.
-2. Guarda su sesión en `gh` y vuelve a la tuya:
+1. Abre el [registro prellenado](https://github.com/settings/apps/new?url=https://github.com/JovannyCO/terminal-tuning&public=false&webhook_active=false&issues=write&pull_requests=write&contents=read)
+   (privada, sin webhook; issues y PR de escritura, contenido de lectura), ponle
+   un nombre y pulsa **Create GitHub App**.
+2. En su página, anota el **App ID**, pulsa **Generate a private key** y guarda el
+   archivo como `~/.config/tunning/app-pr.pem` (`chmod 600`).
+3. **Install App** en tu cuenta, con todos los repositorios o los que publiques
+   con `git syncPR`, y configura el alias:
 
    ```bash
-   gh auth login
-   gh auth switch --user TU_USUARIO
-   git config --global tunning.prAutor CUENTA_DE_LOS_PR
+   git config --global tunning.prApp APP_ID
    ```
 
-Si la cuenta no tiene sesión, el alias lanza `gh auth login` con terminal (y luego
-vuelve a tu cuenta activa); sin terminal, se detiene con el motivo.
+Sin la clave o sin la App instalada en un repositorio, el alias se detiene con el
+motivo antes de confirmar nada.
 
 ## Fusión
 
@@ -136,7 +138,7 @@ criterio se cumplió y se verificó; que pasen las pruebas no basta.
 | `tunning.prBase` | Base de los PR. |
 | `tunning.issue` | Issue del repositorio (útil en submódulos). |
 | `tunning.responsible` | Responsable de los issues y revisor de los PR de `git syncPR`. |
-| `tunning.prAutor` | Cuenta de `gh`, distinta de la tuya, que crea issues y PR en `git syncPR`: [cuenta de los PR](#cuenta-de-los-pr). |
+| `tunning.prApp` | App ID de la GitHub App que crea issues y PR en `git syncPR`; su clave va en `~/.config/tunning/app-pr.pem`: [App de los PR](#app-de-los-pr). |
 | `tunning.prLabels` | Etiquetas adicionales del PR; admite varios valores. |
 | `tunning.ref` | `owner/repo#N` de la celda: sufijo del commit y metadatos del PR. |
 
