@@ -13,13 +13,23 @@ apariencia de cada emulador y editor también depende de su interfaz.
 |---|---|---|---|
 | Ubuntu 26.04 sobre WSL2 | Prompt Bash, atajos, comandos, preferencias y respaldos | Fuente y perfil en Windows Terminal; configuración de WSL | Instalación en el equipo de referencia y pruebas aisladas; distribución nueva pendiente |
 | Ubuntu 26.04 | Los mismos componentes; extras opcionales desde APT | Elegir fuente y colores en el emulador | Pruebas del instalador; revisión visual del emulador pendiente |
-| Debian 13 (Linux de ChromeOS) | Prompt Bash sin iconos Nerd Font, comandos, preferencias y respaldos; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Detección y fixtures locales; Chromebook real pendiente |
+| Debian 13 (Linux de ChromeOS) | Prompt Bash sin iconos Nerd Font, comandos, preferencias y respaldos; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)); tras sus correcciones, nueva revisión visual pendiente |
 | Google Cloud Shell x86_64 | Inicialización de Google, Starship y extras en HOME, variante sin Nerd Font, Bash de respaldo | Tema/fuente disponibles en la interfaz; validación con promptTMP | Fixtures locales y verificación de archivos oficiales; sesión real pendiente |
 | Otros sistemas o arquitecturas | Sin soporte declarado | Adaptar y probar antes de instalar | El instalador rechaza sistemas fuera de alcance; los extras Cloud requieren x86_64 |
 
 Debian 13 sobre WSL2 usa el perfil WSL. `--no-packages` aplica archivos y comandos, sin instalar las herramientas
 opcionales. `--target-dir` prepara archivos aislados; no activa otra terminal.
 Las pruebas no certifican autenticación, claves ni aplicaciones de tus proyectos.
+
+## Debian 13 en Chromebook
+
+La Terminal de ChromeOS (`hterm`) elige la fuente de su propia lista, que no cubre
+los glifos Nerd Font ni bien los medios círculos (`◖ ◗`): el prompt usa bloques
+rectos y emojis estándar. fastfetch muestra el logo del sistema real y omite la
+fuente, que Crostini no expone. APT instala `gh` 2.46: con esa versión,
+`gh issue view N` o `gh pr view N` sin `--json` fallan contra GitHub por el campo
+retirado `projectCards`. Los alias `git sync` leen siempre con `--json` o la API
+REST y editan por REST.
 
 ## Google Cloud Shell y su editor
 
@@ -44,9 +54,8 @@ documenta **Settings → Themes → Color Theme** y el ajuste
 uno con una extensión. [Personalización de Cloud Shell](https://docs.cloud.google.com/shell/docs/configuring-cloud-shell),
 [temas del editor](https://docs.cloud.google.com/shell/docs/themes).
 
-El prompt y los listados Cloud evitan glifos Nerd Font. Las esquinas
-redondeadas usan medios círculos Unicode (`◖ ◗`) y los íconos, emojis
-estándar; su forma depende de la fuente seleccionada y del navegador. La paleta MD3 incluye terciario
+El prompt y los listados Cloud evitan glifos Nerd Font: bloques rectos y emojis
+estándar, cuya forma depende de la fuente seleccionada y del navegador. La paleta MD3 incluye terciario
 **azul cian `#02BCF9`**. Esto no garantiza que el editor web reproduzca toda la
 apariencia de Windows Terminal.
 
