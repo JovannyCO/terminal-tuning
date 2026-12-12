@@ -6,15 +6,16 @@
 
 [Guía de terminal](USO.md#git-sync)
 
-Tres alias en un solo archivo, [scripts/git-sync.sh](../scripts/git-sync.sh), que
-publican el repositorio y sus submódulos inicializados de hijos a padres. Git
-publica; `gh` gestiona issues, PR y metadatos.
+Cuatro alias en un solo archivo, [scripts/git-sync.sh](../scripts/git-sync.sh).
+Tres publican el repositorio y sus submódulos inicializados de hijos a padres; el
+cuarto lista los PR pendientes. Git publica; `gh` gestiona issues, PR y metadatos.
 
 | Alias | Qué hace |
 |---|---|
 | `git sync ["mensaje"]` | Confirma, integra, comprueba y publica cada repositorio. |
 | `git syncPR ["mensaje"] [--issue N]` | `git sync`, más issue y PR en borrador con sus metadatos. |
 | `git syncPRmerge ["mensaje"] [--issue N]` | `git syncPR`, más la fusión de los PR listos. |
+| `git syncPRlist [--bots]` | Lista, con su URL, los PR abiertos de tus repositorios y aquellos en los que eres autor, asignado o revisor, desde cualquier carpeta. Los de bots (Dependabot…) se cuentan aparte; `--bots` los muestra. |
 
 Con `--staged` se confirma solo lo preparado con `git add` y los submódulos que
 avanzaron; el resto del árbol queda intacto para otros trabajos en curso.

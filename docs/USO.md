@@ -83,9 +83,11 @@ En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emu
 git sync
 git sync "Fix del botón de login"
 git syncPR "Describir el cambio" --issue 123
+git syncPRlist
 ```
 
-Los tres alias ejecutan [scripts/git-sync.sh](../scripts/git-sync.sh), instalado
+`git syncPRlist` muestra, con un URL que puedes abrir con Ctrl+clic, los PR
+abiertos de todos tus repositorios. Los cuatro alias ejecutan [scripts/git-sync.sh](../scripts/git-sync.sh), instalado
 en `~/.local/bin/git-sync`, y se apoyan en git; los modos PR, también en `gh`.
 `git sync` confirma, integra, comprueba y publica el repositorio y sus submódulos
 inicializados, de hijos a padres. Si algo falla, se detiene en ese repositorio

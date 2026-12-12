@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# git sync, syncPR y syncPRmerge: publican el repositorio y sus submódulos apoyándose en git y gh.
+# git sync, syncPR y syncPRmerge publican el repositorio y sus submódulos apoyándose en git y gh;
+# git syncPRlist lista los PR abiertos de todos tus repositorios.
 set -euo pipefail
 
 AYUDA='Uso: git sync ["mensaje"] [--staged]
      git syncPR ["mensaje"] [--issue N] [--staged]
      git syncPRmerge ["mensaje"] [--issue N] [--staged]
+     git syncPRlist [--bots]
 De hijos a padres: confirma, integra <remoto>/<rama> y production, comprueba y publica.
 syncPR prepara issue y PR en borrador (con tunning.prAutor, otra cuenta lo crea y el
 responsable lo revisa); syncPRmerge además fusiona los PR listos cuyo issue no tenga
-casillas pendientes. .brand y __X son de solo lectura.
+casillas pendientes. syncPRlist muestra, con su URL, los PR abiertos de tus
+repositorios y aquellos en los que eres autor, asignado o revisor; los de bots
+(Dependabot…) se cuentan aparte y --bots los muestra. .brand y __X son de solo lectura.
 Comprobaciones: tunning.test (varios valores) o bash scripts/verify.sh.
 --staged confirma solo lo preparado y los submódulos que avanzaron.
 Con terminal pide lo que falta (identidad, rama, remoto, gh auth login); sin ella
@@ -17,14 +21,15 @@ termina sin esperar respuestas. Ver docs/GIT-PR.md.'
 MODO=sync
 if [[ ${1-} == --tunning-mode=* ]]; then MODO=${1#*=}; shift; fi
 fallar() { printf 'git %s: %s\n' "$MODO" "$1" >&2; exit 1; }
-case $MODO in sync|syncPR|syncPRmerge) ;; *) fallar "Modo desconocido: $MODO." ;; esac
+case $MODO in sync|syncPR|syncPRmerge|syncPRlist) ;; *) fallar "Modo desconocido: $MODO." ;; esac
 
-ISSUE= SOLO_PREPARADO=false
+ISSUE= SOLO_PREPARADO=false CON_BOTS=false
 declare -a mensajes=()
 while (($#)); do
     case $1 in
         -h|--help) printf '%s\n' "$AYUDA"; exit 0 ;;
         --staged) SOLO_PREPARADO=true; shift ;;
+        --bots) [[ $MODO == syncPRlist ]] || fallar '--bots solo vale en syncPRlist.'; CON_BOTS=true; shift ;;
         --issue)
             [[ $MODO != sync && ${2-} =~ ^[1-9][0-9]*$ ]] || fallar '--issue necesita un número y un modo PR.'
             ISSUE=$2; shift 2 ;;
@@ -33,6 +38,37 @@ while (($#)); do
     esac
 done
 MENSAJE=${mensajes[*]:-Cambios en la matrix}
+
+# git syncPRlist: funciona en cualquier carpeta. Una búsqueda por relación, en paralelo; sin --bots,
+# Dependabot se excluye en GitHub y solo se cuenta. Si una búsqueda falla, no se muestra una lista incompleta.
+if [[ $MODO == syncPRlist ]]; then
+    command -v gh >/dev/null || fallar 'Necesita GitHub CLI: sudo apt install gh.'
+    yo=$(GH_PROMPT_DISABLED=1 gh api user -q .login) || fallar 'gh no está autenticado en github.com (gh auth login).'
+    temporal=$(mktemp -d); trap 'rm -rf -- "$temporal"' EXIT
+    sin_dependabot=(); [[ $CON_BOTS == true ]] || sin_dependabot=(-- -author:app/dependabot)
+    trabajos=0
+    for filtro in "--owner=$yo" --author=@me --assignee=@me --review-requested=@me; do
+        GH_PROMPT_DISABLED=1 gh search prs --state=open --limit=1000 "$filtro" --json repository,number,isDraft,title,url,author \
+            -q '.[] | [.repository.nameWithOwner + "#" + (.number | tostring), (if .isDraft then "borrador" else "listo" end), .title, .url, .author.type] | @tsv' \
+            "${sin_dependabot[@]}" > "$temporal/$trabajos.tsv" &
+        trabajos=$((trabajos + 1))
+    done
+    if [[ $CON_BOTS == false ]]; then
+        GH_PROMPT_DISABLED=1 gh api -X GET search/issues -f q="is:pr is:open user:$yo author:app/dependabot" -F per_page=1 -q .total_count > "$temporal/dependabot" &
+        trabajos=$((trabajos + 1))
+    fi
+    while ((trabajos--)); do wait -n || fallar 'gh no pudo buscar los PR; la lista no estaría completa.'; done
+    total=0 bots=0
+    [[ ! -s $temporal/dependabot ]] || bots=$(< "$temporal/dependabot")
+    while IFS=$'\t' read -r pr estado titulo url tipo; do
+        if [[ $tipo == Bot && $CON_BOTS == false ]]; then bots=$((bots + 1)); continue; fi
+        printf '%s  [%s]  %s\n    %s\n' "$pr" "$estado" "$titulo" "$url"; total=$((total + 1))
+    done < <(sort -t $'\t' -k1,1V -u "$temporal"/*.tsv)
+    if ((total)); then printf '%s PR abiertos.' "$total"; else printf 'Sin PR abiertos.'; fi
+    if ((bots)); then printf ' Además, %s de bots (Dependabot…): git syncPRlist --bots' "$bots"; fi
+    printf '\n'
+    exit 0
+fi
 
 # Con terminal se pide lo que falta; sin ella (agentes, CI) nada queda esperando una respuesta.
 if [[ -t 0 && -t 2 ]]; then INTERACTIVO=true; else INTERACTIVO=false; export GIT_TERMINAL_PROMPT=0; fi

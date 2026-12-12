@@ -66,8 +66,9 @@ devup -y
 Para revisar cambios individuales, `git syncPR "mensaje"` publica y prepara con
 `gh` un PR en borrador enlazado a su issue, con sus metadatos y la revisión del responsable; `git syncPRmerge`
 fusiona, de hijos a padres, los PR listos cuyo issue no tenga casillas pendientes.
-Consulta la [guía de PR](docs/GIT-PR.md). Los tres alias conservan la firma y la
-rama de trabajo de cada repositorio. Con terminal piden lo que falta (identidad,
+`git syncPRlist` lista, con su URL, los PR abiertos de todos tus repositorios.
+Consulta la [guía de PR](docs/GIT-PR.md). Los alias que publican conservan la
+firma y la rama de trabajo de cada repositorio. Con terminal piden lo que falta (identidad,
 rama, remoto o `gh auth login`); sin ella se detienen con el motivo.
 
 **Antes de publicar:** configura la autenticación y la firma que use tu repositorio. `git sync` agrega todos los archivos no ignorados; mantén credenciales y claves privadas fuera del control de versiones. Los detalles están en la [guía de uso](docs/USO.md#git-sync).

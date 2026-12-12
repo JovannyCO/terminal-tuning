@@ -29,7 +29,7 @@ Si se invocan dentro de uno de esos repositorios, deben negarse a modificarlo.
 - Lee [README.md](README.md), [docs/USO.md](docs/USO.md) y la
   [matriz de compatibilidad](docs/COMPATIBILIDAD.md). Comprueba el entorno real.
 - La implementación del instalador está en `scripts/install.sh`; los wrappers
-  llaman a esa implementación. Los tres alias son `scripts/git-sync.sh`, que
+  llaman a esa implementación. Los cuatro alias son `scripts/git-sync.sh`, que
   delega en git y gh. Cambiar el checkout requiere reinstalar las copias.
 - Conserva identidad, autenticación, firmas, preferencias, zona horaria y los
   bloques ajenos de Bash. Usa el instalador y sus respaldos; no reemplaces
