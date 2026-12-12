@@ -44,37 +44,6 @@ Sin opciones nuevas conserva el prompt y los extras de `settings.sh`; la detecci
 
 `--target-dir /tmp/tunning-prueba --no-packages` prepara una instalación aislada sin cambiar `HOME`. Sirve para inspeccionar archivos; no activa esa configuración en tu sesión.
 
-### Compatibilidad con instalaciones anteriores
-
-**Terminal Tuning** es el nombre público del proyecto antes llamado **Tunning**.
-La configuración conserva los identificadores históricos `tunning` para que las
-instalaciones anteriores mantengan sus preferencias, respaldos y alias. Siguen
-vigentes `~/.config/tunning`, `~/.local/state/tunning`, las opciones Git
-`tunning.*`, las variables `TUNNING_*` y los marcadores de los bloques gestionados
-en Bash y Git. El estado de sincronización sigue bajo `tunning-sync/` en el
-directorio Git. La reinstalación utiliza esas mismas rutas y ajustes.
-
-Para un checkout existente, comprueba `git remote -v` y actualiza `origin` según
-el transporte que ya utilices. Si tienes SSH configurado:
-
-```bash
-git remote set-url origin git@github.com:JovannyCO/terminal-tuning.git
-git remote -v
-```
-
-Para conservar HTTPS:
-
-```bash
-git remote set-url origin https://github.com/JovannyCO/terminal-tuning.git
-git remote -v
-```
-
-GitHub normalmente redirige la URL anterior tras un renombre. Actualiza también
-los enlaces que mantengas fuera del repositorio. Puedes conservar el nombre de
-la carpeta de tu checkout y seguir usando tu rama actual. Después de actualizar
-sus archivos, ejecuta `bash setup.sh --no-packages` para reinstalar las copias
-de usuario. El renombre conserva identidad, autenticación, firma y preferencias.
-
 ## Apariencia y teclado
 
 El prompt Bash muestra usuario/host en naranja, directorio en azul cian sobre gris, rama Git en teal, reloj a la derecha y `╰ ❯` en la segunda línea. La flecha cambia de verde a rojo cuando falla un comando.
@@ -89,7 +58,7 @@ El prompt Bash muestra usuario/host en naranja, directorio en azul cian sobre gr
 
 Incluye los atajos de la terminal de referencia: flechas arriba/abajo para buscar en el historial por prefijo, Tab para recorrer completados y Shift+Tab para retroceder. Conserva la zona horaria del sistema en Ubuntu/WSL y el tipo de terminal declarado por el emulador.
 
-Para activar también fastfetch y eza, o elegir el prompt Starship anterior:
+Para activar también fastfetch y eza, o elegir el prompt Starship:
 
 ```bash
 bash setup.sh --extras
@@ -192,7 +161,7 @@ ni publicación de estados de pruebas o criterios en GitHub. La
 [guía de PR](GIT-PR.md) explica qué exige la fusión; GitHub conserva sus
 protecciones remotas.
 
-[VALIDACION-Ubuntu-26-WSL2.md](../VALIDACION-Ubuntu-26-WSL2.md) conserva el diagnóstico inicial y el estado de su reconciliación. [SETUP-Firebase-Ubuntu-26.md](../SETUP-Firebase-Ubuntu-26.md) documenta por separado WSL, Node y Firebase; sus versiones son una referencia histórica.
+[SETUP-Firebase-Ubuntu-26.md](../SETUP-Firebase-Ubuntu-26.md) documenta por separado WSL, Node y Firebase.
 
 [![Cierre de la guía de uso: reinstala las copias y comprueba tu configuración](../assets/brand/guia-de-uso-terminal-tuning-jovanny-co-footer.png)](#comprobaciones-y-documentación)
 
