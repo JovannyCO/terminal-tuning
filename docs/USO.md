@@ -24,8 +24,6 @@ Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta 
 ```text
 ~/.local/bin/devup
 ~/.local/bin/git-sync
-~/.local/bin/git-pr.sh
-~/.local/bin/git-json.sh
 ~/.config/tunning/bashrc_append.sh
 ~/.config/tunning/prompt-bash.sh
 ~/.config/tunning/settings.sh
@@ -115,80 +113,40 @@ En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emu
 ```bash
 git sync
 git sync "Fix del botón de login"
+git syncPR "Describir el cambio" --issue 123
 ```
 
-El alias invoca la copia de [scripts/git-sync.sh](../scripts/git-sync.sh)
-instalada en `~/.local/bin/git-sync`. Usa Bash, Git y las herramientas
-básicas de Ubuntu. Los modos PR cargan [scripts/git-pr.sh](../scripts/git-pr.sh),
-instalado junto al motor, y requieren `gh`; las auditorías firmadas requieren
-GPG. [scripts/git-json.sh](../scripts/git-json.sh) procesa JSON en Bash y también
-se instala junto al motor. Después de actualizar el checkout, ejecuta
-`bash setup.sh --no-packages` para actualizar las copias instaladas.
+Los tres alias ejecutan [scripts/git-sync.sh](../scripts/git-sync.sh), instalado
+en `~/.local/bin/git-sync`, y se apoyan en git; los modos PR, también en `gh`.
+`git sync` confirma, integra, comprueba y publica el repositorio y sus submódulos
+inicializados, de hijos a padres. Si algo falla, se detiene en ese repositorio
+sin publicar sus padres y conserva el trabajo. Repetirlo sin cambios no crea
+commits. El contrato completo y la configuración están en la [guía de PR](GIT-PR.md).
 
-`.brand` y los repositorios cuyo nombre comienza por `__` son dependencias
-siempre de solo lectura para `git sync`, `git syncPR` y `git syncPRmerge`.
-Los alias no los inicializan ni cambian su checkout, rama o configuración;
-tampoco ejecutan commit, merge, fetch, push ni PR en ellos. Procesan el padre
-conservando el SHA ya seleccionado por el usuario, que puede registrarse como
-gitlink. Si se invocan dentro de uno de esos repositorios, se niegan a modificarlo.
+`.brand` y los repositorios `__X` (no los kits `___X`) son de solo lectura: el
+alias no los recorre ni modifica y el padre registra su SHA tal como esté.
 
-1. Descubre los submódulos recursivamente, omite las dependencias de solo lectura y valida las ramas, los remotos, las preferencias y las operaciones pendientes del resto del árbol antes de crear commits. Inicializa los faltantes del resto en los commits registrados, sin usar `--remote` ni mover los checkouts existentes.
-2. Procesa los hijos más profundos primero. Cada repositorio agrega sus archivos y referencias hijas con `git add -A`; si corresponde, crea un commit con formato `usuario@hostname 4octubre12:34 - mensaje`. El mensaje predeterminado es `Cambios en la matrix`; Cloud Shell usa `CSE` como hostname.
-3. Integra mediante merge su rama remota y `production`, si existe y es otra rama, conservando los commits locales. Si un merge cambia los submódulos, vuelve a validar y sincronizar sus referencias antes de continuar.
-4. Ejecuta las comprobaciones locales sobre el resultado que va a publicar. Si fallan, se detiene antes del push de ese repositorio; conserva los cambios para corregirlos y repetir la comprobación.
-5. Comprueba que los commits hijos están disponibles en los remotos registrados y publica únicamente la rama de trabajo, también con [`--recurse-submodules=check`](https://git-scm.com/docs/git-push#Documentation/git-push.txt---recurse-submodulescheckon-demandonlyno). Establece un upstream cuando falta. Después, el padre confirma y publica las referencias de sus hijos ya publicados.
-
-Cada repositorio procesado conserva su rama activa. Para un submódulo procesado con HEAD separado hace falta `submodule.<nombre>.branch` en `.gitmodules` o en la configuración del padre; la configuración local tiene prioridad y `branch=.` usa la rama del padre. Integra los commits separados y los de la rama configurada antes de asociar HEAD a esa rama. Si la configuración es ambigua o las historias no se pueden integrar con seguridad, indica la ruta y se detiene conservando el trabajo. Las dependencias de solo lectura quedan excluidas de estos requisitos y operaciones.
-
-Los remotos se eligen con `branch.<rama>.remote`, `branch.<rama>.pushRemote` y `remote.pushDefault`, usando `origin` por defecto. El comando también publica commits pendientes con árbol limpio y ramas nuevas. No publica automáticamente `production` ni integra PR.
-
-**Un error de staging, commit, firma, autenticación, merge, comprobaciones locales o push detiene el flujo con un código distinto de cero y la ruta afectada; sus padres no se publican.** Los conflictos quedan disponibles para resolverlos. El resumen muestra las ramas y commits publicados y, si hay un fallo posterior, identifica las publicaciones ya completadas como una sincronización incompleta.
-
-En Ubuntu/WSL el instalador habilita `tunning.syncSign=true`: los nuevos commits y los merges creados por el comando se firman. En Cloud Shell su valor inicial es `false`, como en la variante anterior. Una preferencia `tunning.syncSign` ya existente se conserva.
+Las comprobaciones son los valores de `tunning.test` o, sin ellos,
+`bash scripts/verify.sh` si existe:
 
 ```bash
-# Preferencias opcionales
-git config --global tunning.syncProduction false   # omitir la integración de production
-git config --global tunning.syncSign false         # usar la política habitual commit.gpgsign
+git config --add tunning.test 'bash scripts/verify.sh'
+git config --add tunning.test 'npm test'
 ```
 
-Puedes clonar este repositorio público por HTTPS para preparar una terminal sin tener SSH configurado. Para publicar después, configura tu nombre y correo, la autenticación del remoto y tu clave de firma. Comprueba los ajustes con `git config --get user.name`, `git config --get user.email` y `git config --get user.signingkey`. La configuración de shell establece `GPG_TTY` en sesiones interactivas.
+Para publicar, configura tu nombre y correo, la autenticación del remoto y, si
+firmas, `commit.gpgsign` y tu clave; la configuración de shell establece
+`GPG_TTY` en sesiones interactivas. Puedes clonar este repositorio por HTTPS sin
+SSH.
 
 `git sync` publica todos los archivos no ignorados de cada repositorio. Mantén credenciales, claves privadas y archivos `.env` fuera del control de versiones; `.gitignore` no protege archivos que ya están versionados. La firma verifica la autoría e integridad, pero no cifra los archivos. Consulta la [guía de GitHub para evitar publicar datos sensibles](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository#avoiding-accidental-commits-in-the-future).
 
-Antes de sincronizar, revisa los archivos pendientes y el resumen de los cambios:
+Antes de sincronizar, revisa los archivos pendientes:
 
 ```bash
 git status --short --ignore-submodules=none
-git diff --stat
-git diff --cached --stat
+git submodule foreach --recursive 'git status --short --branch'
 ```
-
-Para revisar también las ramas y los cambios propios de los submódulos ya inicializados, usa `git submodule foreach --recursive 'git status --short --branch'`.
-Los modos `git syncPR` y `git syncPRmerge` añaden creación de PR y fusión
-condicionada. Sus requisitos y evidencias están en la [guía de PR](GIT-PR.md).
-
-Los tres modos ejecutan `scripts/verify.sh` cuando existe en el repositorio.
-Puedes configurar `tunning.testCommands` para elegir las comprobaciones de un
-proyecto; esa preferencia tiene prioridad. Su valor es un array JSON de
-comandos, cada uno expresado como un array de argumentos. Se ejecutan en la raíz
-de ese repositorio; no se interpretan como código de shell.
-La lectura JSON rechaza claves duplicadas y caracteres NUL; estos últimos no
-se pueden representar en argumentos de terminal.
-
-```bash
-git config tunning.testCommands '[["bash", "scripts/verify.sh"]]'
-```
-
-Configura las comprobaciones de cada proyecto y submódulo que las necesite antes
-de publicar. Los repositorios sin verificador ni esta preferencia continúan
-directamente con el push.
-
-Esta configuración no elige una rama para los submódulos ni certifica las
-comprobaciones de otro proyecto. Si cambias el checkout de Terminal Tuning, reinstala la copia
-del motor antes de usar los alias. Los resultados se comprueban en local antes
-de publicar; los modos PR usan GitHub para gestionar issues y PR y consultar sus
-reglas. `git sync` conserva su flujo sin usar la API de GitHub.
 
 ## devup
 
@@ -227,12 +185,12 @@ del proyecto con comentarios en líneas independientes. Comprueba enlaces y
 anclas locales de Markdown fuera de bloques de código, y las cabeceras y
 dimensiones de los PNG.
 No analiza la sintaxis TOML ni sustituye una comprobación funcional de Starship.
-Usa Bash, awk y herramientas básicas de Ubuntu, sin ejecutar instaladores
+Usa Bash, awk, python3 y herramientas básicas de Ubuntu, sin ejecutar instaladores
 ni utilizar la red. Ejecuta las comprobaciones en local antes de publicar.
 Terminal Tuning mantiene sus comprobaciones en la terminal, sin configuración `.github`
 ni publicación de estados de pruebas o criterios en GitHub. La
-[guía de PR](GIT-PR.md) explica cómo registrar evidencia local firmada y conservar
-las demás protecciones remotas.
+[guía de PR](GIT-PR.md) explica qué exige la fusión; GitHub conserva sus
+protecciones remotas.
 
 [VALIDACION-Ubuntu-26-WSL2.md](../VALIDACION-Ubuntu-26-WSL2.md) conserva el diagnóstico inicial y el estado de su reconciliación. [SETUP-Firebase-Ubuntu-26.md](../SETUP-Firebase-Ubuntu-26.md) documenta por separado WSL, Node y Firebase; sus versiones son una referencia histórica.
 

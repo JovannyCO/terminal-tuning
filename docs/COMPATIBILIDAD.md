@@ -59,8 +59,8 @@ Clonar Terminal Tuning por HTTPS no requiere SSH. Instalarlo no configura creden
 ni firma de otros repositorios. El alias conserva la rama de trabajo de cada
 repositorio: `main` para la principal pública de Terminal Tuning y `production` cuando
 sea la principal privada configurada por su propietario. `git syncPR` prepara
-PR y `git syncPRmerge` exige pruebas locales, criterios y auditoría independiente
-para fusionarlos. Consulta [Git sync](USO.md#git-sync).
+PR y `git syncPRmerge` los fusiona cuando están listos y su issue no tiene
+casillas pendientes. Consulta [Git sync](USO.md#git-sync).
 
 [![Cierre de compatibilidad: valida la interfaz y la persistencia en una sesión real](../assets/brand/compatibilidad-terminal-tuning-jovanny-co-footer.png)](../promptTMP.md)
 

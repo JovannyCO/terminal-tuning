@@ -30,11 +30,11 @@ configuración `.github` ni publicación de estados de pruebas o criterios en
 GitHub. `git sync` y los modos PR comprueban las suites locales antes del push;
 tras cambiar el motor reinstala la copia con `bash setup.sh --no-packages`.
 
-Pasar las pruebas no completa por sí solo los criterios de aceptación. Antes
-de una fusión solicitada, el motor valida en local la evidencia del SHA y base
-vigentes y una auditoría independiente firmada. Consulta [la política de
-PR](docs/GIT-PR.md). Las revisiones y demás protecciones remotas siguen
-aplicándose; el motor no usa excepciones de administrador para fusionar.
+Pasar las pruebas no completa por sí solo los criterios de aceptación.
+`git syncPRmerge` fusiona solo PR que el responsable marcó listos y cuyo issue
+no tiene casillas pendientes. Consulta [la guía de PR](docs/GIT-PR.md). Las
+revisiones y demás protecciones remotas siguen aplicándose; el alias no usa
+excepciones de administrador para fusionar.
 
 Tus contribuciones se distribuyen bajo [MIT](LICENSE), conservando los avisos
 de autor y licencia. Las herramientas externas mantienen sus propias licencias.

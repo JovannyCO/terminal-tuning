@@ -17,8 +17,8 @@ los Markdown existentes conservan su alcance. Excluye submódulos, dependencias
 y archivos generados. Conserva intactos los originales de referencia de `.brand`
 y guarda los nuevos resultados en `assets/brand/`.
 
-`.brand` y los repositorios cuyo nombre comienza por `__` son dependencias
-siempre de solo lectura. No los inicialices ni cambies su checkout, rama o
+`.brand` y los repositorios `__X` (como `__Brands`; no los kits `___X`) son
+dependencias siempre de solo lectura. No los inicialices ni cambies su checkout, rama o
 configuración; no ejecutes commit, merge, fetch, push ni PR en ellos.
 `git sync`, `git syncPR` y `git syncPRmerge` procesan el padre conservando el
 SHA ya seleccionado por el usuario, que puede registrarse como gitlink.
@@ -29,9 +29,8 @@ Si se invocan dentro de uno de esos repositorios, deben negarse a modificarlo.
 - Lee [README.md](README.md), [docs/USO.md](docs/USO.md) y la
   [matriz de compatibilidad](docs/COMPATIBILIDAD.md). Comprueba el entorno real.
 - La implementación del instalador está en `scripts/install.sh`; los wrappers
-  llaman a esa implementación. Los tres alias comparten `scripts/git-sync.sh`
-  y sus módulos `scripts/git-pr.sh` y `scripts/git-json.sh`, instalados juntos.
-  Cambiar el checkout requiere reinstalar las copias.
+  llaman a esa implementación. Los tres alias son `scripts/git-sync.sh`, que
+  delega en git y gh. Cambiar el checkout requiere reinstalar las copias.
 - Conserva identidad, autenticación, firmas, preferencias, zona horaria y los
   bloques ajenos de Bash. Usa el instalador y sus respaldos; no reemplaces
   archivos completos con ejemplos. No guardes secretos en este repositorio.
@@ -70,12 +69,10 @@ fusiones PR automáticamente.
 
 `git sync`, `git syncPR` y `git syncPRmerge` comprueban el resultado local
 antes del push. Para otros proyectos configura sus comprobaciones mediante
-`tunning.testCommands`; no supongas que las comprobaciones de Terminal Tuning validan sus
-submódulos. La evidencia de criterios y la auditoría independiente se validan
-en local antes de una fusión solicitada: usa el SHA y la base reales,
-informes firmados y hashes de
-logs. No inventes informes ni marques requisitos pendientes solo porque pasaron
-las pruebas. Consulta [docs/GIT-PR.md](docs/GIT-PR.md).
+`tunning.test`; no supongas que las comprobaciones de Terminal Tuning validan sus
+submódulos. `git syncPRmerge` fusiona solo PR listos cuyo issue no tenga
+casillas pendientes: no marques casillas ni ejecutes `gh pr ready` solo porque
+pasaron las pruebas. Consulta [docs/GIT-PR.md](docs/GIT-PR.md).
 
 Comunica qué se verificó y qué queda pendiente. Una prueba local del perfil
 Cloud Shell no certifica su navegador, sus fuentes ni la persistencia real.

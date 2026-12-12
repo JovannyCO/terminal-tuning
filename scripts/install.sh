@@ -239,7 +239,7 @@ preparar_archivo_bashrc() {
 }
 
 preparar_configuracion_git() {
-    local ruta_archivo=$1 nombre_alias comando_alias codigo_salida valor
+    local ruta_archivo=$1 nombre_alias comando_alias
     if [[ -e $ruta_archivo ]]; then cp -- "$ruta_archivo" "$directorio_preparacion/gitconfig"; else : > "$directorio_preparacion/gitconfig"; fi
     comando_alias="!$(proteger_literal_bash "$directorio_destino/.local/bin/git-sync")"
     for nombre_alias in sync syncPR syncPRmerge; do
@@ -247,14 +247,8 @@ preparar_configuracion_git() {
             detener_con_error 'La configuración Git no es válida; no se ha modificado el destino.'
         fi
     done
-    if git config --file "$directorio_preparacion/gitconfig" --get tunning.syncSign >/dev/null; then
-        :
-    else
-        codigo_salida=$?
-        [[ $codigo_salida == 1 ]] || detener_con_error 'No se pudo leer la configuración Git existente.'
-        if [[ $perfil == cloudshell ]]; then valor=false; else valor=true; fi
-        git config --file "$directorio_preparacion/gitconfig" tunning.syncSign "$valor"
-    fi
+    # La firma la decide commit.gpgsign; esta preferencia de versiones anteriores ya no se usa.
+    git config --file "$directorio_preparacion/gitconfig" --unset-all tunning.syncSign || :
 }
 
 agregar_archivo_al_plan() {
@@ -325,8 +319,13 @@ agregar_archivo_al_plan '.config/tunning/settings.sh' "$directorio_preparacion/s
 for ruta_archivo in bashrc_append.sh prompt-bash.sh; do
     agregar_archivo_al_plan ".config/tunning/$ruta_archivo" "$DIRECTORIO_REPOSITORIO/configs/$ruta_archivo" 644
 done
-for comando_instalable in 'devup.sh:devup' 'git-sync.sh:git-sync' 'git-pr.sh:git-pr.sh' 'git-json.sh:git-json.sh'; do
+for comando_instalable in 'devup.sh:devup' 'git-sync.sh:git-sync'; do
     agregar_archivo_al_plan ".local/bin/${comando_instalable#*:}" "$DIRECTORIO_REPOSITORIO/scripts/${comando_instalable%%:*}" 755
+done
+# Módulos de versiones anteriores de git sync.
+obsoletos=()
+for ruta_destino in "$directorio_destino/.local/bin/git-pr.sh" "$directorio_destino/.local/bin/git-json.sh"; do
+    if [[ -e $ruta_destino || -L $ruta_destino ]]; then obsoletos+=("$ruta_destino"); fi
 done
 if [[ $activar_extras == true ]]; then
     variante=''
@@ -339,6 +338,7 @@ agregar_archivo_al_plan '.gitconfig' "$directorio_preparacion/gitconfig" 600
 agregar_archivo_al_plan '.bashrc' "$directorio_preparacion/bashrc" 644
 printf 'Entorno: %s; indicador: %s; extras: %s; destino: %s\n' "$perfil" "$indicador_terminal" "$activar_extras" "$directorio_destino"
 for ruta_destino in "${rutas_destino[@]}"; do printf '  Actualizar: %s\n' "$ruta_destino"; done
+for ruta_destino in "${obsoletos[@]}"; do printf '  Retirar: %s\n' "$ruta_destino"; done
 if [[ $omitir_paquetes != true ]]; then
     printf 'Paquetes: git, curl, ca-certificates, bash-completion, util-linux, gnupg'
     if [[ $activar_extras == true ]]; then printf ' y herramientas opcionales'; fi
@@ -355,5 +355,6 @@ if [[ $omitir_paquetes != true ]]; then
 fi
 if ((${#rutas_destino[@]})); then aplicar_cambios;
 else printf 'La configuración ya está actualizada.\n'; fi
+if ((${#obsoletos[@]})); then rm -f -- "${obsoletos[@]}"; fi
 printf 'Configuración completa. Abre una terminal nueva o ejecuta: source ~/.bashrc\n'
 if [[ $perfil == wsl ]]; then printf 'Windows Terminal: importa el esquema y el perfil de configs/; consulta README.md.\n'; fi

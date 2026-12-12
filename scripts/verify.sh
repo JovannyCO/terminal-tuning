@@ -74,10 +74,10 @@ comprobar_enlaces() {
 while IFS= read -r -d '' archivo; do
     case $archivo in
         *.sh) bash -n "$archivo"; sintaxis=$((sintaxis+1));;
-        *.json) bash "$RAIZ/scripts/git-json.sh" --validate "$archivo" >/dev/null; sintaxis=$((sintaxis+1));;
+        *.json) python3 -m json.tool -- "$archivo" >/dev/null || fallar "${archivo#"$RAIZ/"}: JSON inválido"; sintaxis=$((sintaxis+1));;
         *.jsonc)
             sed '/^[[:space:]]*\/\//d' "$archivo" > "$temporal/config.json"
-            bash "$RAIZ/scripts/git-json.sh" --validate "$temporal/config.json" >/dev/null
+            python3 -m json.tool -- "$temporal/config.json" >/dev/null || fallar "${archivo#"$RAIZ/"}: JSON inválido"
             sintaxis=$((sintaxis+1));;
         *.md) comprobar_enlaces "$archivo";;
         "$RAIZ"/assets/*.png)
