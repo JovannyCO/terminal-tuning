@@ -70,7 +70,7 @@ trap 'manejar_error 143' TERM
 mostrar_ayuda() {
     cat <<'AYUDA'
 Uso: bash setup.sh [opciones]
-  --profile auto|wsl|ubuntu|cloudshell  Detectar el entorno (predeterminado: auto).
+  --profile auto|wsl|ubuntu|debian|cloudshell  Detectar el entorno (predeterminado: auto).
   --prompt bash|starship              Seleccionar el indicador de la terminal.
   --extras                           Activar eza y fastfetch además de Starship.
   --no-extras                        Desactivar extras; requiere el indicador Bash.
@@ -113,7 +113,7 @@ while (($#)); do
         *) detener_con_error "Opción desconocida: $1. Usa --help." ;;
     esac
 done
-case $perfil_solicitado in auto|wsl|ubuntu|cloudshell) ;; *) detener_con_error "--profile: valor inválido: $perfil_solicitado." ;; esac
+case $perfil_solicitado in auto|wsl|ubuntu|debian|cloudshell) ;; *) detener_con_error "--profile: valor inválido: $perfil_solicitado." ;; esac
 case $indicador_solicitado in ''|bash|starship) ;; *) detener_con_error "--prompt: valor inválido: $indicador_solicitado." ;; esac
 
 for herramienta_necesaria in git realpath mktemp cp mv chmod mkdir cmp cat stat rm date dirname uname; do
@@ -136,9 +136,13 @@ detectar_perfil() {
                 case $linea in ID=*) distribucion_sistema=$valor ;; VERSION_ID=*) version_distribucion=$valor ;; esac ;;
         esac
     done < "$archivo_version_sistema"
-    [[ $distribucion_sistema == ubuntu && $version_distribucion == 26.04 ]] || detener_con_error 'Este instalador requiere Ubuntu 26.04 o Google Cloud Shell.'
+    case $distribucion_sistema/$version_distribucion in
+        ubuntu/26.04) perfil_detectado=ubuntu ;;
+        # Debian 13 es el contenedor Linux de ChromeOS: su Terminal no tiene Nerd Font.
+        debian/13) perfil_detectado=debian ;;
+        *) detener_con_error 'Este instalador requiere Ubuntu 26.04, Debian 13 o Google Cloud Shell.' ;;
+    esac
     version_nucleo=$(uname -r)
-    perfil_detectado=ubuntu
     if [[ ${version_nucleo,,} == *microsoft* ]]; then perfil_detectado=wsl; fi
 }
 
@@ -190,7 +194,7 @@ leer_preferencias_guardadas() {
         clave=${palabras[0]%%=*}
         valor=${palabras[0]#*=}
         case "$clave=$valor" in
-            TUNNING_PROFILE=wsl|TUNNING_PROFILE=ubuntu|TUNNING_PROFILE=cloudshell|TUNNING_PROMPT=bash|TUNNING_PROMPT=starship|TUNNING_EXTRAS=true|TUNNING_EXTRAS=false) ;;
+            TUNNING_PROFILE=wsl|TUNNING_PROFILE=ubuntu|TUNNING_PROFILE=debian|TUNNING_PROFILE=cloudshell|TUNNING_PROMPT=bash|TUNNING_PROMPT=starship|TUNNING_EXTRAS=true|TUNNING_EXTRAS=false) ;;
             *) detener_con_error "$ruta_archivo:$numero_linea: preferencia desconocida o inválida." ;;
         esac
         [[ ! -v preferencias_guardadas[$clave] ]] || detener_con_error "$ruta_archivo:$numero_linea: preferencia repetida."
@@ -321,7 +325,7 @@ for comando_instalable in 'devup.sh:devup' 'git-sync.sh:git-sync'; do
 done
 if [[ $activar_extras == true ]]; then
     variante=''
-    if [[ $perfil == cloudshell ]]; then variante=-cloudshell; fi
+    if [[ $perfil == @(cloudshell|debian) ]]; then variante=-sin-glifos; fi
     agregar_archivo_al_plan '.config/starship.toml' "$DIRECTORIO_REPOSITORIO/configs/starship$variante.toml" 644
     agregar_archivo_al_plan '.config/fastfetch/config.jsonc' "$DIRECTORIO_REPOSITORIO/configs/fastfetch$variante.jsonc" 644
 fi
@@ -330,15 +334,18 @@ agregar_archivo_al_plan '.gitconfig' "$directorio_preparacion/gitconfig" 600
 agregar_archivo_al_plan '.bashrc' "$directorio_preparacion/bashrc" 644
 printf 'Entorno: %s; indicador: %s; extras: %s; destino: %s\n' "$perfil" "$indicador_terminal" "$activar_extras" "$directorio_destino"
 for ruta_destino in "${rutas_destino[@]}"; do printf '  Actualizar: %s\n' "$ruta_destino"; done
+paquetes_base=(git curl ca-certificates bash-completion util-linux gnupg)
+# gh se instala solo si falta: los modos PR de git sync lo necesitan.
+command -v gh >/dev/null || paquetes_base+=(gh)
 if [[ $omitir_paquetes != true ]]; then
-    printf 'Paquetes: git, curl, ca-certificates, bash-completion, util-linux, gnupg'
+    printf 'Paquetes: %s' "${paquetes_base[*]}"
     if [[ $activar_extras == true ]]; then printf ' y herramientas opcionales'; fi
     printf '\n'
 fi
 if [[ $simular_instalacion == true ]]; then exit 0; fi
 if [[ $omitir_paquetes != true ]]; then
     sudo apt-get update
-    sudo apt-get install -y git curl ca-certificates bash-completion util-linux gnupg
+    sudo apt-get install -y "${paquetes_base[@]}"
     if [[ $activar_extras == true ]]; then
         if [[ $perfil == cloudshell ]]; then bash "$DIRECTORIO_REPOSITORIO/scripts/install-cloudshell-extras.sh";
         else sudo apt-get install -y starship eza fastfetch; fi

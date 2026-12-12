@@ -1,6 +1,6 @@
 [![Terminal Tuning: prepara tu terminal y conoce el trabajo de Jovanny Medina Cifuentes, Analista de Sistemas y Desarrollador de Software](assets/brand/terminal-tuning-portafolio-jovanny-co-header.png)](#de-una-terminal-nueva-a-un-entorno-de-trabajo)
 
-# Terminal Tuning — Reproducible terminal setup for Ubuntu, WSL2, and Google Cloud Shell
+# Terminal Tuning — Reproducible terminal setup for Ubuntu, Debian, WSL2, and Google Cloud Shell
 
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE) · [Comprobaciones locales](docs/USO.md#comprobaciones-y-documentación)
 
@@ -8,7 +8,7 @@
 
 **Una terminal nueva debería acercarte a tu trabajo, no devolverte a la configuración inicial.**
 
-Terminal Tuning reúne la preparación del entorno, una terminal con apariencia Material MD3 y comandos para sincronizar proyectos y actualizar herramientas. Está pensado para retomar el trabajo en Ubuntu, WSL2 y Google Cloud Shell con una configuración reproducible de Bash.
+Terminal Tuning reúne la preparación del entorno, una terminal con apariencia Material MD3 y comandos para sincronizar proyectos y actualizar herramientas. Está pensado para retomar el trabajo en Ubuntu, Debian (Linux de ChromeOS), WSL2 y Google Cloud Shell con una configuración reproducible de Bash.
 
 Soy **Jovanny Medina Cifuentes**, **Analista de Sistemas** y **Desarrollador de Software**. Creé este proyecto para mostrar cómo analizo una necesidad cotidiana, defino sus límites y la convierto en software que se puede instalar, revisar y comprobar. El código y las decisiones enlazadas aquí son la evidencia de mi trabajo en ambos roles.
 
@@ -31,7 +31,7 @@ Puedes inspeccionar los cambios con `--dry-run`, preparar una instalación aisla
 
 ## Instalar Terminal Tuning
 
-En Ubuntu 26.04, con **Bash y Git** disponibles:
+En Ubuntu 26.04 o Debian 13 (Linux de ChromeOS), con **Bash y Git** disponibles:
 
 ```bash
 git clone https://github.com/JovannyCO/terminal-tuning.git
@@ -40,7 +40,7 @@ bash setup.sh
 source ~/.bashrc
 ```
 
-El instalador detecta Ubuntu/WSL2 o Cloud Shell. En Ubuntu/WSL2 utiliza el prompt Bash; Cloud Shell conserva su variante sin iconos Nerd Font. Los comandos quedan instalados en tu usuario y siguen funcionando aunque muevas el checkout.
+El instalador detecta Ubuntu/WSL2, Debian o Cloud Shell. Ubuntu, WSL2 y Debian utilizan el prompt Bash; Debian y Cloud Shell, sin iconos Nerd Font, porque sus terminales eligen la fuente de una lista propia. Los comandos quedan instalados en tu usuario y siguen funcionando aunque muevas el checkout.
 
 Si ya tienes las dependencias, puedes inspeccionar los cambios antes de aplicarlos:
 
@@ -67,7 +67,8 @@ Para revisar cambios individuales, `git syncPR "mensaje"` publica y prepara con
 `gh` un PR en borrador enlazado a su issue y con sus metadatos; `git syncPRmerge`
 fusiona, de hijos a padres, los PR listos cuyo issue no tenga casillas pendientes.
 Consulta la [guía de PR](docs/GIT-PR.md). Los tres alias conservan la firma y la
-rama de trabajo de cada repositorio.
+rama de trabajo de cada repositorio. Con terminal piden lo que falta (identidad,
+rama, remoto o `gh auth login`); sin ella se detienen con el motivo.
 
 **Antes de publicar:** configura la autenticación y la firma que use tu repositorio. `git sync` agrega todos los archivos no ignorados; mantén credenciales y claves privadas fuera del control de versiones. Los detalles están en la [guía de uso](docs/USO.md#git-sync).
 
@@ -83,7 +84,7 @@ El instalador conserva la identidad, la firma, el prompt y los extras elegidos, 
 
 ### ¿Git sync también publica los submódulos?
 
-Sí. Descubre los submódulos recursivamente, valida el árbol y publica primero los hijos. Después publica las referencias de los padres. Si falla un hijo, sus padres no se publican. Un HEAD separado necesita una rama configurada inequívoca: [comportamiento y preferencias](docs/USO.md#git-sync).
+Sí. Descubre los submódulos recursivamente, valida el árbol y publica primero los hijos. Después publica las referencias de los padres. Si falla un hijo, sus padres no se publican. Un submódulo con HEAD separado y cambios pide una rama nueva: [comportamiento y preferencias](docs/USO.md#git-sync).
 
 ### ¿Git sync abre o fusiona pull requests?
 

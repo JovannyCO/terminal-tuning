@@ -19,6 +19,20 @@ publica; `gh` gestiona issues, PR y metadatos.
 Con `--staged` se confirma solo lo preparado con `git add` y los submódulos que
 avanzaron; el resto del árbol queda intacto para otros trabajos en curso.
 
+## Con y sin terminal
+
+Con terminal, el alias pide lo que falta antes de confirmar nada:
+
+- tu nombre y correo de Git, que se guardan en `~/.gitconfig`;
+- una rama nueva si estás en la base (modos PR) o en un HEAD separado con cambios;
+- la URL de un remoto ausente;
+- `gh auth login`, si `gh` no tiene sesión;
+- en `git syncPRmerge`, si quieres marcar listo un PR en borrador.
+
+Sin terminal (agentes, CI) no pregunta: se detiene con el motivo y git tampoco
+pide credenciales (`GIT_TERMINAL_PROMPT=0`). Los conflictos sin resolver lo
+detienen antes del commit, en ambos casos.
+
 ## Publicar
 
 Cada repositorio, empezando por los submódulos más profundos, sigue estos pasos:
@@ -29,7 +43,8 @@ Cada repositorio, empezando por los submódulos más profundos, sigue estos paso
 2. Integra mediante merge `<remoto>/<rama>`, `<remoto>/production` y, en los
    modos PR, `<remoto>/<base>`, cuando existen. Si el remoto registra para un
    submódulo un commit que el checkout local ya contiene, registra el local; si
-   no lo contiene, se detiene.
+   no lo contiene, se detiene. Si el merge tiene conflictos, se detiene:
+   resuélvelos, `git add` y repite.
 3. Ejecuta las comprobaciones sin stdin. Si una falla o cambia el árbol, se
    detienen ese repositorio y sus padres.
 4. Publica con `git push --recurse-submodules=check` en `branch.<rama>.pushRemote`,
@@ -38,15 +53,14 @@ Cada repositorio, empezando por los submódulos más profundos, sigue estos paso
 `.brand` y los repositorios `__X` (no `___X`) son de solo lectura: no se recorren
 ni se modifican, y el padre registra su SHA tal como esté. Dentro de uno de
 ellos, el alias se niega. Un submódulo con HEAD separado y sin cambios se omite;
-si tiene cambios, el alias se detiene para que elijas la rama. Los submódulos sin
-clonar se omiten.
+si tiene cambios, el alias pide una rama nueva. Los submódulos sin clonar se omiten.
 
 ## PR
 
 En cada repositorio con remoto en github.com y commits frente a su base:
 
 - **Base:** `tunning.prBase` o la rama predeterminada en GitHub. Si la rama
-  activa es la base, el alias se detiene antes de confirmar nada.
+  activa es la base, el alias pide una rama nueva antes de confirmar nada.
 - **Issue:** el de `--issue` (solo en el repositorio raíz), si no el de
   `tunning.issue`, si no el que cierra el PR abierto, y si no uno nuevo con una
   casilla pendiente.
@@ -63,8 +77,10 @@ En cada repositorio con remoto en github.com y commits frente a su base:
 `git syncPRmerge` fusiona de hijos a padres con
 `gh pr merge --merge --match-head-commit <SHA>`, solo si:
 
-- el PR no es borrador: el responsable lo marca listo con `gh pr ready` tras revisarlo;
-- ni el issue ni los demás que cierra el PR tienen casillas `- [ ]` pendientes;
+- el PR no es borrador: el responsable lo marca listo tras revisarlo, con
+  `gh pr ready` o respondiendo `s` cuando el alias lo pregunta;
+- ni el issue ni los demás issues abiertos que cierra el PR tienen casillas
+  `- [ ]` pendientes; si las tienen, el alias las muestra;
 - las comprobaciones pasaron en esa misma ejecución, sobre ese SHA.
 
 GitHub aplica sus propias reglas (revisiones, protecciones) y no se usa

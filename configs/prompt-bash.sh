@@ -13,10 +13,10 @@ __estado_git_md3() {
     fi
 
     # Glifos Nerd Font escritos como bytes UTF-8: algunas herramientas eliminan
-    # el área de uso privado y dejaban cadenas vacías. Cloud Shell usa Unicode estándar.
+    # el área de uso privado y dejaban cadenas vacías. Cloud Shell y Debian (ChromeOS) usan Unicode estándar.
     local icono_preparado=$'\xef\x80\x8c' icono_modificado=$'\xef\x81\x84' icono_sin_seguimiento=$'\xef\x84\xa8'
     local icono_adelantado=$'\xef\x81\xa2' icono_atrasado=$'\xef\x81\xa3'
-    if [[ ${TUNNING_PROFILE:-} == cloudshell || -n ${CLOUD_SHELL:-} ]]; then
+    if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
         icono_preparado='+' icono_modificado='~' icono_sin_seguimiento='?'
         icono_adelantado='↑' icono_atrasado='↓'
     fi
@@ -52,12 +52,11 @@ __construir_indicador() {
     local separador_izquierdo=$'\xee\x82\xb6' separador_derecho=$'\xee\x82\xb4'
     local icono_sistema=$'\xef\x8c\x9b ' icono_rama=$'\xee\x82\xa0 '
 
-    local usuario=${USER} equipo=${HOSTNAME%%.*} directorio="${PWD/#$HOME/\~}"
+    local usuario=${USER} equipo=${TUNNING_EQUIPO:-${HOSTNAME%%.*}} directorio="${PWD/#$HOME/\~}"
     local entorno_chroot="${debian_chroot:+($debian_chroot) }"
     local etiqueta_directorio='󰉋' etiqueta_reloj='󱑂'
-    if [[ ${TUNNING_PROFILE:-} == cloudshell || -n ${CLOUD_SHELL:-} ]]; then
-        equipo=CSE
-        # Sin Nerd Font en el navegador: medios círculos y emojis estándar.
+    if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
+        # Sin Nerd Font (navegador o Terminal de ChromeOS): medios círculos y emojis estándar.
         etiqueta_directorio='📂'
         etiqueta_reloj='🕒'
         separador_izquierdo='◖' separador_derecho='◗'

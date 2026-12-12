@@ -75,6 +75,7 @@ while IFS= read -r -d '' archivo; do
     case $archivo in
         *.sh) bash -n "$archivo"; sintaxis=$((sintaxis+1));;
         *.json) python3 -m json.tool -- "$archivo" >/dev/null || fallar "${archivo#"$RAIZ/"}: JSON inválido"; sintaxis=$((sintaxis+1));;
+        *.toml) python3 -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$archivo" || fallar "${archivo#"$RAIZ/"}: TOML inválido"; sintaxis=$((sintaxis+1));;
         *.jsonc)
             sed '/^[[:space:]]*\/\//d' "$archivo" > "$temporal/config.json"
             python3 -m json.tool -- "$temporal/config.json" >/dev/null || fallar "${archivo#"$RAIZ/"}: JSON inválido"
@@ -90,4 +91,4 @@ while IFS= read -r -d '' archivo; do
     esac
 # El submódulo privado de referencias de marca se comprueba en su repositorio.
 done < <(find "$RAIZ" -type d \( -name .git -o -name .brand -o -name .agents -o -name .codex -o -name .aws -o -name node_modules \) -prune -o -type f -print0)
-printf 'Sintaxis Bash/JSON: %s archivos; enlaces locales: %s; imágenes PNG: %s. OK\n' "$sintaxis" "$enlaces" "$imagenes"
+printf 'Sintaxis Bash/JSON/TOML: %s archivos; enlaces locales: %s; imágenes PNG: %s. OK\n' "$sintaxis" "$enlaces" "$imagenes"

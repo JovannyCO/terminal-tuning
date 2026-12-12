@@ -57,12 +57,10 @@ alias ~='cd ~'
 alias -- -='cd -'
 
 # ── Aliases: listado de archivos (eza) ───────────────────────────────────
-# Cloud Shell no puede pintar íconos Nerd Font: el selector de fuente del
-# panel de terminal es una lista fija sin fuentes personalizadas (se
-# verificó con el usuario), así que con --icons=always todo se ve con
-# rectángulos. Se detecta el entorno (var oficial de Cloud Shell) y se
-# desactivan los íconos solo ahí; WSL2 conserva los íconos normales.
-if [[ ${TUNNING_PROFILE:-} == cloudshell || -n ${CLOUD_SHELL:-} ]]; then
+# Cloud Shell y la Terminal de ChromeOS (perfil debian) eligen la fuente de
+# una lista propia, sin Nerd Font: con --icons=always todo se vería con
+# rectángulos. Ahí se desactivan los íconos; WSL2 y Ubuntu los conservan.
+if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
     ICONOS_EZA='never'
 else
     ICONOS_EZA='always'
@@ -128,8 +126,11 @@ export LANG='C.UTF-8'
 export LC_ALL='C.UTF-8'
 export COLORTERM=truecolor
 
-# Cloud Shell conserva la preferencia Colombia; Ubuntu/WSL conserva su zona.
+# Nombre corto del equipo en el prompt. Cloud Shell usa CSE (sus nombres son
+# IDs largos) y conserva la preferencia Colombia; los demás conservan su zona.
+export TUNNING_EQUIPO=${HOSTNAME%%.*}
 if [[ ${TUNNING_PROFILE:-} == cloudshell || -n ${CLOUD_SHELL:-} ]]; then
+    TUNNING_EQUIPO=CSE
     export TZ="${TZ:-America/Bogota}"
 fi
 
