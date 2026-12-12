@@ -35,10 +35,10 @@ MENSAJE=${mensajes[*]:-Cambios en la matrix}
 
 # Con terminal se pide lo que falta; sin ella (agentes, CI) nada queda esperando una respuesta.
 if [[ -t 0 && -t 2 ]]; then INTERACTIVO=true; else INTERACTIVO=false; export GIT_TERMINAL_PROMPT=0; fi
+# Sin variables locales: read escribe directamente en la del llamador.
 preguntar() {
     [[ $INTERACTIVO == true ]] || return 1
-    local respuesta; read -rep "git $MODO: $1 " respuesta && [[ -n $respuesta ]] || return 1
-    printf -v "$2" '%s' "$respuesta"
+    read -rep "git $MODO: $1 " "$2" && [[ -n ${!2} ]]
 }
 
 RAIZ=$(git rev-parse --show-toplevel) || exit 1
@@ -257,14 +257,15 @@ heredar_metadatos() {
 }
 
 publicar_pr() {
-    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} pr issue responsable titulo url ref
+    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} pr cierres= issue responsable titulo url ref
     [[ -n $slug ]] || { avisar 'Remoto fuera de github.com: sin PR.'; return 0; }
     if [[ $(g rev-list --count "$REMOTO/$base..HEAD") == 0 ]]; then avisar "Sin commits frente a $base: sin PR."; return 0; fi
     responsable=$(g config --get tunning.responsible) || responsable=${slug%%/*}
     pr=$(gh_ pr list -R "$slug" --head "$RAMA" --base "$base" --state open --json number -q '.[0].number // empty')
+    if [[ -n $pr ]]; then cierres=$(cierres_pr "$slug" "$pr") || detener "No pude leer los issues que cierra el PR #$pr."; fi
     issue=$(g config --get tunning.issue) || issue=
     if [[ $REPO == "$RAIZ" && -n $ISSUE ]]; then issue=$ISSUE; fi
-    if [[ -z $issue && -n $pr ]]; then read -r issue < <(cierres_pr "$slug" "$pr") || issue=; fi
+    if [[ -z $issue ]]; then issue=${cierres%%$'\n'*}; fi
     if [[ -z $issue ]]; then
         titulo=$MENSAJE; [[ $titulo != 'Cambios en la matrix' ]] || titulo="Sincronizar $RAMA hacia $base"
         url=$(gh_ issue create -R "$slug" --title "$titulo" --assignee "$responsable" \
@@ -278,7 +279,7 @@ publicar_pr() {
         url=$(gh_ pr create -R "$slug" --draft --base "$base" --head "$RAMA" --title "$titulo" --body "Closes #$issue")
         pr=${url##*/}; asignar "$slug" "$pr" "$responsable"; avisar "PR #$pr en borrador: $url"
     else
-        if ! cierres_pr "$slug" "$pr" | grep -x -- "$issue" >/dev/null; then
+        if ! grep -qx -- "$issue" <<< "$cierres"; then
             gh_ api -X PATCH "repos/$slug/pulls/$pr" -f body="$(gh_ pr view "$pr" -R "$slug" --json body -q .body)"$'\n\n'"Closes #$issue" >/dev/null
         fi
         asignar "$slug" "$pr" "$responsable"
@@ -291,14 +292,16 @@ publicar_pr() {
 }
 
 fusionar_pr() {
-    local slug=${SLUG[$REPO]-} pr=${PR[$REPO]-} cabeza estado cuerpo pendientes issue respuesta; local -a issues=()
+    local slug=${SLUG[$REPO]-} pr=${PR[$REPO]-} cabeza estado cierres cuerpo pendientes issue respuesta; local -a issues=()
     [[ -n $pr ]] || return 0
     cabeza=$(g rev-parse HEAD)
     estado=$(gh_ pr view "$pr" -R "$slug" --json isDraft,headRefOid -q '"\(.isDraft) \(.headRefOid)"')
     [[ ${estado#* } == "$cabeza" ]] || detener "El PR #$pr no apunta a ${cabeza:0:12}."
     # Los issues abiertos que cierra el PR deben tener sus casillas marcadas.
-    mapfile -t issues < <({ printf '%s\n' "${INCIDENCIA[$REPO]}"; cierres_pr "$slug" "$pr"; } | sort -un)
+    cierres=$(cierres_pr "$slug" "$pr") || detener "No pude leer los issues que cierra el PR #$pr."
+    mapfile -t issues < <(printf '%s\n' "${INCIDENCIA[$REPO]}" "$cierres" | sort -un)
     for issue in "${issues[@]}"; do
+        [[ -n $issue ]] || continue
         cuerpo=$(gh_ issue view "$issue" -R "$slug" --json state,body -q 'select(.state == "OPEN") | .body')
         pendientes=$(grep -E '^[[:space:]]*[-*+] \[ \]' <<< "$cuerpo") || continue
         detener "El issue #$issue tiene casillas pendientes:"$'\n'"$pendientes"
