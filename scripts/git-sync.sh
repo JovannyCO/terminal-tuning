@@ -272,19 +272,18 @@ cierres_pr() {
 # Ediciones por REST (gh api): funcionan igual en cualquier versión de gh.
 asignar() { gh_ api -X POST "repos/$1/issues/$2/assignees" -f "assignees[]=$3" >/dev/null || avisar "No pude asignar #$2 a $3."; }
 
-# En syncPR el responsable revisa el PR (aceptar o rechazar). GitHub no deja pedírselo al
-# autor del PR ($4, quien lo creó): entonces se le asigna. syncPRmerge solo asigna.
+# En syncPR el responsable solo revisa el PR (aprobar, rechazar o pedir cambios): nunca se le
+# asigna. GitHub no deja pedírselo al autor del PR ($4, quien lo creó). syncPRmerge asigna.
 encargar() {
-    if [[ $MODO == syncPR ]]; then
-        if [[ ${3,,} == "${4,,}" ]]; then
-            avisar "GitHub no permite pedir revisión al autor: PR #$2 asignado a $3."
-        elif gh_ api -X POST "repos/$1/pulls/$2/requested_reviewers" -f "reviewers[]=$3" >/dev/null; then
-            avisar "Revisión del PR #$2 pedida a $3."; return 0
-        else
-            avisar "No pude pedir la revisión del PR #$2 a $3; se le asigna."
-        fi
+    if [[ $MODO != syncPR ]]; then
+        asignar "$@"
+    elif [[ ${3,,} == "${4,,}" ]]; then
+        avisar "GitHub no deja pedir la revisión del PR #$2 a su autor ($3): configura tunning.prAutor (docs/GIT-PR.md)."
+    elif gh_ api -X POST "repos/$1/pulls/$2/requested_reviewers" -f "reviewers[]=$3" >/dev/null; then
+        avisar "Revisión del PR #$2 pedida a $3."
+    else
+        avisar "No pude pedir la revisión del PR #$2 a $3."
     fi
-    asignar "$@"
 }
 
 color_etiqueta() { case $1 in proveedor:*) printf FF8A1F ;; celda:*) printf 1F6FEB ;; modelo:*) printf 8957E5 ;; esfuerzo:*) printf 2DA44E ;; *) printf EDEDED ;; esac; }
@@ -335,12 +334,12 @@ heredar_metadatos() {
 }
 
 publicar_pr() {
-    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} abierto pr= autor= cierres= issue responsable titulo cuerpo adicion= url ref
+    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} abierto pr= autor= borrador= cierres= issue responsable titulo cuerpo adicion= url ref
     [[ -n $slug ]] || { avisar 'Remoto fuera de github.com: sin PR.'; return 0; }
     if [[ $(g rev-list --count "$REMOTO/$base..HEAD") == 0 ]]; then avisar "Sin commits frente a $base: sin PR."; return 0; fi
     responsable=$(g config --get tunning.responsible) || responsable=${slug%%/*}
-    abierto=$(gh_ pr list -R "$slug" --head "$RAMA" --base "$base" --state open --json number,author -q '.[] | "\(.number) \(.author.login)"')
-    read -r pr autor <<< "$abierto" || :
+    abierto=$(gh_ pr list -R "$slug" --head "$RAMA" --base "$base" --state open --json number,author,isDraft -q '.[] | "\(.number) \(.author.login) \(.isDraft)"')
+    read -r pr autor borrador <<< "$abierto" || :
     if [[ -n $pr ]]; then cierres=$(cierres_pr "$slug" "$pr") || detener "No pude leer los issues que cierra el PR #$pr."; fi
     issue=$(g config --get tunning.issue) || issue=
     if [[ $REPO == "$RAIZ" && -n $ISSUE ]]; then issue=$ISSUE; fi
@@ -360,8 +359,10 @@ publicar_pr() {
             titulo="$(firma) - $titulo"
         fi
         cuerpo="Closes #$issue"; [[ -z $DESCRIPCION ]] || cuerpo+=$'\n\n### '"$titulo"$'\n\n'"$DESCRIPCION"
-        url=$(gh_ pr create -R "$slug" --draft --base "$base" --head "$RAMA" --title "$titulo" --body "$cuerpo")
-        pr=${url##*/}; avisar "PR #$pr en borrador: $url"; encargar "$slug" "$pr" "$responsable" "$YO"
+        # syncPR va directo a revisión; syncPRmerge deja el PR nuevo en borrador hasta que lo marquen listo.
+        if [[ $MODO == syncPR ]]; then borrador=false; else borrador=true; fi
+        url=$(gh_ pr create -R "$slug" --draft="$borrador" --base "$base" --head "$RAMA" --title "$titulo" --body "$cuerpo")
+        pr=${url##*/}; avisar "PR #$pr creado: $url"; encargar "$slug" "$pr" "$responsable" "$YO"
     else
         grep -qx -- "$issue" <<< "$cierres" || adicion+=$'\n\nCloses #'"$issue"
         # La descripción solo acompaña cambios confirmados en esta ejecución: repetirla no la duplica.
@@ -369,6 +370,7 @@ publicar_pr() {
         if [[ -n $adicion ]]; then
             gh_ api -X PATCH "repos/$slug/pulls/$pr" -f body="$(gh_ pr view "$pr" -R "$slug" --json body -q .body)$adicion" >/dev/null
         fi
+        if [[ $MODO == syncPR && $borrador == true ]]; then gh_ pr ready "$pr" -R "$slug" >/dev/null || avisar "No pude marcar listo el PR #$pr."; fi
         avisar "PR #$pr actualizado (issue #$issue)."
         encargar "$slug" "$pr" "$responsable" "$autor"
     fi
