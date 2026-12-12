@@ -245,7 +245,7 @@ preparar_configuracion_git() {
     local ruta_archivo=$1 nombre_alias comando_alias
     if [[ -e $ruta_archivo ]]; then cp -- "$ruta_archivo" "$directorio_preparacion/gitconfig"; else : > "$directorio_preparacion/gitconfig"; fi
     comando_alias="!$(proteger_literal_bash "$directorio_destino/.local/bin/git-sync")"
-    for nombre_alias in sync syncPR syncPRmerge; do
+    for nombre_alias in sync syncPR syncPRmerge syncPRlist; do
         if ! git config --file "$directorio_preparacion/gitconfig" "alias.$nombre_alias" "$comando_alias --tunning-mode=$nombre_alias"; then
             detener_con_error 'La configuración Git no es válida; no se ha modificado el destino.'
         fi

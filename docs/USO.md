@@ -83,16 +83,20 @@ En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emu
 git sync
 git sync "Fix del botón de login"
 git syncPR "Describir el cambio" --issue 123
+git syncPRlist
 ```
 
-Los tres alias ejecutan [scripts/git-sync.sh](../scripts/git-sync.sh), instalado
+`git syncPRlist` muestra, con un URL que puedes abrir con Ctrl+clic, los PR
+abiertos de todos tus repositorios. Los cuatro alias ejecutan [scripts/git-sync.sh](../scripts/git-sync.sh), instalado
 en `~/.local/bin/git-sync`, y se apoyan en git; los modos PR, también en `gh`.
 `git sync` confirma, integra, comprueba y publica el repositorio y sus submódulos
 inicializados, de hijos a padres. Si algo falla, se detiene en ese repositorio
 sin publicar sus padres y conserva el trabajo. Repetirlo sin cambios no crea
 commits. Con terminal pide lo que falta (identidad, rama, remoto, `gh auth login`);
 sin terminal se detiene con el motivo, sin quedar esperando. El contrato completo
-y la configuración están en la [guía de PR](GIT-PR.md#con-y-sin-terminal).
+y la configuración están en la [guía de PR](GIT-PR.md#con-y-sin-terminal). Para
+que `git syncPR` te pida la revisión en lugar de crear el PR a tu nombre,
+configura una [cuenta de los PR](GIT-PR.md#cuenta-de-los-pr).
 
 `.brand` y los repositorios `__X` (no los kits `___X`) son de solo lectura: el
 alias no los recorre ni modifica y el padre registra su SHA tal como esté.

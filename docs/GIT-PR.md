@@ -6,15 +6,16 @@
 
 [Guía de terminal](USO.md#git-sync)
 
-Tres alias en un solo archivo, [scripts/git-sync.sh](../scripts/git-sync.sh), que
-publican el repositorio y sus submódulos inicializados de hijos a padres. Git
-publica; `gh` gestiona issues, PR y metadatos.
+Cuatro alias en un solo archivo, [scripts/git-sync.sh](../scripts/git-sync.sh).
+Tres publican el repositorio y sus submódulos inicializados de hijos a padres; el
+cuarto lista los PR pendientes. Git publica; `gh` gestiona issues, PR y metadatos.
 
 | Alias | Qué hace |
 |---|---|
 | `git sync ["mensaje"]` | Confirma, integra, comprueba y publica cada repositorio. |
 | `git syncPR ["mensaje"] [--issue N]` | `git sync`, más issue y PR en borrador con sus metadatos. |
 | `git syncPRmerge ["mensaje"] [--issue N]` | `git syncPR`, más la fusión de los PR listos. |
+| `git syncPRlist [--bots]` | Lista, con su URL, los PR abiertos de tus repositorios y aquellos en los que eres autor, asignado o revisor, desde cualquier carpeta. Los de bots (Dependabot…) se cuentan aparte; `--bots` los muestra. |
 
 Con `--staged` se confirma solo lo preparado con `git add` y los submódulos que
 avanzaron; el resto del árbol queda intacto para otros trabajos en curso.
@@ -75,6 +76,31 @@ En cada repositorio con remoto en github.com y commits frente a su base:
   falla, avisa sin detenerse. Para los Projects, `gh` necesita el permiso
   `project` (`gh auth refresh -s project`).
 
+## Cuenta de los PR
+
+El autor de un PR es la cuenta de `gh` que lo crea, y GitHub no deja que el autor
+revise su propio PR. Con `tunning.prAutor`, `git syncPR` crea y actualiza el issue
+y el PR con otra cuenta tuya, y tú quedas solo como revisor: puedes aprobar o
+rechazar. Los commits siguen siendo tuyos, con tu identidad y tu firma. El token
+de esa cuenta solo llega a `gh`: no lo reciben git ni las comprobaciones.
+`git syncPRmerge` usa tu cuenta activa.
+
+Preparación, una sola vez:
+
+1. Crea la cuenta; GitHub permite una cuenta de máquina por persona, solo para
+   automatización. Invítala con permiso de escritura en tus repositorios y acepta
+   la invitación con esa cuenta.
+2. Guarda su sesión en `gh` y vuelve a la tuya:
+
+   ```bash
+   gh auth login
+   gh auth switch --user TU_USUARIO
+   git config --global tunning.prAutor CUENTA_DE_LOS_PR
+   ```
+
+Si la cuenta no tiene sesión, el alias lanza `gh auth login` con terminal (y luego
+vuelve a tu cuenta activa); sin terminal, se detiene con el motivo.
+
 ## Fusión
 
 `git syncPRmerge` fusiona de hijos a padres con
@@ -98,6 +124,7 @@ revisión humana del criterio; que pasen las pruebas no lo cumple.
 | `tunning.prBase` | Base de los PR. |
 | `tunning.issue` | Issue del repositorio (útil en submódulos). |
 | `tunning.responsible` | Responsable de los issues y revisor de los PR de `git syncPR`. |
+| `tunning.prAutor` | Cuenta de `gh`, distinta de la tuya, que crea issues y PR en `git syncPR`: [cuenta de los PR](#cuenta-de-los-pr). |
 | `tunning.prLabels` | Etiquetas adicionales del PR; admite varios valores. |
 | `tunning.ref` | `owner/repo#N` de la celda: sufijo del commit y metadatos del PR. |
 
