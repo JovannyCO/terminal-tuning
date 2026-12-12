@@ -281,6 +281,22 @@ aplicar_cambios() {
     restauracion_habilitada=false
 }
 
+# gh desde su repositorio APT oficial: el de las distribuciones (2.46) choca con la API actual de
+# GitHub. La clave de cli.github.com se verificó por SHA256 el 2026-12-12; si cambia, el instalador se detiene.
+CLAVE_GH_SHA256=6084d5d7bd8e288441e0e94fc6275570895da18e6751f70f057485dc2d1a811b
+configurar_repositorio_gh() {
+    local clave=/etc/apt/keyrings/githubcli-archive-keyring.gpg lista=/etc/apt/sources.list.d/github-cli.list
+    if ! printf '%s  %s\n' "$CLAVE_GH_SHA256" "$clave" | sha256sum --check --status 2>/dev/null; then
+        curl --fail --location --silent --show-error --connect-timeout 15 --max-time 60 \
+            https://cli.github.com/packages/githubcli-archive-keyring.gpg --output "$directorio_preparacion/githubcli.gpg"
+        printf '%s  %s\n' "$CLAVE_GH_SHA256" "$directorio_preparacion/githubcli.gpg" | sha256sum --check --status ||
+            detener_con_error 'La clave de GitHub CLI no coincide con su SHA256; revisa cli.github.com antes de actualizar la huella.'
+        sudo install -D -m 644 "$directorio_preparacion/githubcli.gpg" "$clave"
+    fi
+    printf 'deb [arch=%s signed-by=%s] https://cli.github.com/packages stable main\n' "$(dpkg --print-architecture)" "$clave" > "$directorio_preparacion/github-cli.list"
+    cmp -s "$directorio_preparacion/github-cli.list" "$lista" || sudo install -D -m 644 "$directorio_preparacion/github-cli.list" "$lista"
+}
+
 detectar_perfil
 perfil=$perfil_solicitado
 if [[ $perfil == auto ]]; then perfil=$perfil_detectado; fi
@@ -288,7 +304,7 @@ if [[ $perfil != "$perfil_detectado" && ( -z $destino_solicitado || $omitir_paqu
     detener_con_error "Perfil solicitado: $perfil; entorno detectado: $perfil_detectado."
 fi
 if [[ $destino_solicitado == '~' ]]; then destino_solicitado=$HOME;
-elif [[ $destino_solicitado == '~/'* ]]; then destino_solicitado="$HOME/${destino_solicitado:2}"; fi
+elif [[ $destino_solicitado == \~/* ]]; then destino_solicitado="$HOME/${destino_solicitado:2}"; fi
 directorio_destino=$(realpath -ms -- "${destino_solicitado:-$HOME}")
 directorio_configuracion="$directorio_destino/.config/tunning"
 leer_preferencias_guardadas "$directorio_configuracion/settings.sh"
@@ -327,10 +343,12 @@ agregar_archivo_al_plan '.bashrc' "$directorio_preparacion/bashrc" 644
 printf 'Entorno: %s; indicador: %s; extras: %s; destino: %s\n' "$perfil" "$indicador_terminal" "$activar_extras" "$directorio_destino"
 for ruta_destino in "${rutas_destino[@]}"; do printf '  Actualizar: %s\n' "$ruta_destino"; done
 paquetes_base=(git curl ca-certificates bash-completion util-linux gnupg)
-# gh se instala solo si falta: los modos PR de git sync lo necesitan.
-command -v gh >/dev/null || paquetes_base+=(gh)
+# Los modos PR de git sync necesitan gh. Cloud Shell ya lo trae y sus cambios fuera de HOME no persisten.
+gh_oficial=true
+if [[ $perfil == cloudshell ]]; then gh_oficial=false; command -v gh >/dev/null || paquetes_base+=(gh); fi
 if [[ $omitir_paquetes != true ]]; then
     printf 'Paquetes: %s' "${paquetes_base[*]}"
+    if [[ $gh_oficial == true ]]; then printf ', gh desde cli.github.com'; fi
     if [[ $activar_extras == true ]]; then printf ' y herramientas opcionales'; fi
     printf '\n'
 fi
@@ -338,6 +356,11 @@ if [[ $simular_instalacion == true ]]; then exit 0; fi
 if [[ $omitir_paquetes != true ]]; then
     sudo apt-get update
     sudo apt-get install -y "${paquetes_base[@]}"
+    if [[ $gh_oficial == true ]]; then
+        configurar_repositorio_gh
+        sudo apt-get update
+        sudo apt-get install -y gh
+    fi
     if [[ $activar_extras == true ]]; then
         if [[ $perfil == cloudshell ]]; then bash "$DIRECTORIO_REPOSITORIO/scripts/install-cloudshell-extras.sh";
         else sudo apt-get install -y starship eza fastfetch; fi

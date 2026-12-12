@@ -24,7 +24,7 @@ if [[ ${1-} == --tunning-mode=* ]]; then MODO=${1#*=}; shift; fi
 fallar() { printf 'git %s: %s\n' "$MODO" "$1" >&2; exit 1; }
 case $MODO in sync|syncPR|syncPRmerge|syncPRlist) ;; *) fallar "Modo desconocido: $MODO." ;; esac
 
-ISSUE= DESCRIPCION= SOLO_PREPARADO=false CON_BOTS=false
+ISSUE='' DESCRIPCION='' SOLO_PREPARADO=false CON_BOTS=false
 declare -a mensajes=()
 while (($#)); do
     case $1 in
@@ -83,7 +83,7 @@ preguntar() {
 }
 
 RAIZ=$(git rev-parse --show-toplevel) || exit 1
-REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN= YO= TOKEN_PR=
+REPO=$RAIZ RAMA='' REMOTO='' PUBLICAR_EN='' YO='' TOKEN_PR=''
 declare -a ORDEN=()
 declare -A SLUG=() BASE=() PR=() INCIDENCIA=() ASUNTO=()
 
@@ -290,7 +290,7 @@ color_etiqueta() { case $1 in proveedor:*) printf FF8A1F ;; celda:*) printf 1F6F
 
 # El PR hereda del issue etiquetas, hito y Projects (con sus campos de selección e iteración). Nunca detiene.
 heredar_metadatos() {
-    local slug=$1 pr=$2 issue=$3 datos tipo a b c d pr_id= hito= etiqueta proyecto item campo clase valor
+    local slug=$1 pr=$2 issue=$3 datos tipo a b c d pr_id='' hito='' etiqueta proyecto item campo clase valor
     local -a argumentos=() proyectos=() campos=() fallos=()
     datos=$(gh_ api graphql -f o="${slug%%/*}" -f r="${slug#*/}" -F i="$issue" -F p="$pr" -f query='query($o:String!,$r:String!,$i:Int!,$p:Int!){repository(owner:$o,name:$r){
         issue(number:$i){labels(first:100){nodes{name}} milestone{number}
@@ -333,10 +333,27 @@ heredar_metadatos() {
     return 0
 }
 
+# Con tunning.prAutor, la cuenta de los PR ($YO) necesita escritura en cada repositorio:
+# la invita tu sesión activa (gh sin su token) y acepta la suya.
+dar_acceso_autor() {
+    local permiso invitacion
+    [[ -n $TOKEN_PR ]] || return 0
+    permiso=$(GH_PROMPT_DISABLED=1 gh api "repos/$1/collaborators/$YO/permission" -q .permission) ||
+        detener "No pude leer el permiso de $YO en $1."
+    [[ $permiso != @(admin|write) ]] || return 0
+    invitacion=$(GH_PROMPT_DISABLED=1 gh api -X PUT "repos/$1/collaborators/$YO" -f permission=push -q '.id // empty') ||
+        detener "No pude invitar a $YO a $1 con tu cuenta."
+    if [[ -n $invitacion ]]; then
+        gh_ api -X PATCH "user/repository_invitations/$invitacion" >/dev/null || detener "$YO no pudo aceptar la invitación a $1."
+    fi
+    avisar "$YO tiene ahora permiso de escritura en $1."
+}
+
 publicar_pr() {
-    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} abierto pr= autor= borrador= cierres= issue responsable titulo cuerpo adicion= url ref
+    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} abierto pr='' autor='' borrador='' cierres='' issue responsable titulo cuerpo adicion='' url ref
     [[ -n $slug ]] || { avisar 'Remoto fuera de github.com: sin PR.'; return 0; }
     if [[ $(g rev-list --count "$REMOTO/$base..HEAD") == 0 ]]; then avisar "Sin commits frente a $base: sin PR."; return 0; fi
+    dar_acceso_autor "$slug"
     responsable=$(g config --get tunning.responsible) || responsable=${slug%%/*}
     abierto=$(gh_ pr list -R "$slug" --head "$RAMA" --base "$base" --state open --json number,author,isDraft -q '.[] | "\(.number) \(.author.login) \(.isDraft)"')
     read -r pr autor borrador <<< "$abierto" || :

@@ -26,10 +26,11 @@ Las pruebas no certifican autenticación, claves ni aplicaciones de tus proyecto
 La Terminal de ChromeOS (`hterm`) elige la fuente de su propia lista, que no cubre
 los glifos Nerd Font ni bien los medios círculos (`◖ ◗`): el prompt usa bloques
 rectos y emojis estándar. fastfetch muestra el logo del sistema real y omite la
-terminal y la fuente, que Crostini no expone (mostraría `ld-linux-x86-64.so.2`). APT instala `gh` 2.46: con esa versión,
-`gh issue view N` o `gh pr view N` sin `--json` fallan contra GitHub por el campo
-retirado `projectCards`. Los alias `git sync` leen siempre con `--json` o la API
-REST y editan por REST.
+terminal y la fuente, que Crostini no expone (mostraría `ld-linux-x86-64.so.2`). El instalador toma `gh` de su
+repositorio oficial: el 2.46 de las distribuciones falla contra GitHub en
+`gh issue view N` o `gh pr view N` sin `--json` (campo retirado `projectCards`).
+Aun con esa versión, los alias `git sync` leen con `--json` o la API REST y editan
+por REST.
 
 ## Google Cloud Shell y su editor
 

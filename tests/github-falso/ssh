@@ -1,0 +1,5 @@
+#!/bin/sh
+# ssh falso: git@github.com "git-upload-pack '/dueño/repo.git'" → repo local bajo $GITHUB_FALSO.
+for ultimo; do :; done
+orden=${ultimo%% *}; ruta=${ultimo#* }; ruta=${ruta#\'}; ruta=${ruta%\'}; ruta=${ruta#/}
+exec git "${orden#git-}" "$GITHUB_FALSO/$ruta"

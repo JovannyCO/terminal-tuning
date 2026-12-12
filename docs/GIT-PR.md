@@ -98,8 +98,9 @@ de esa cuenta solo llega a `gh`: no lo reciben git ni las comprobaciones.
 Preparación, una sola vez:
 
 1. Crea la cuenta; GitHub permite una cuenta de máquina por persona, solo para
-   automatización. Invítala con permiso de escritura en tus repositorios y acepta
-   la invitación con esa cuenta.
+   automatización. No hace falta invitarla a cada repositorio: la primera vez que
+   `git syncPR` publica en uno, tu sesión la invita con permiso de escritura y la
+   suya acepta.
 2. Guarda su sesión en `gh` y vuelve a la tuya:
 
    ```bash

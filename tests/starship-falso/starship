@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Starship simulado: reproduce lo que su init bash 1.2x hace con PS0, PROMPT_COMMAND y PS2.
+case "$1 ${2-}" in
+  "init bash") cat <<'INIT'
+starship_precmd() { if [[ -n "${STARSHIP_PROMPT_COMMAND-}" ]]; then eval "$STARSHIP_PROMPT_COMMAND"; fi; PS1='STARSHIP> '; }
+starship_preexec_ps0() { echo 0; }
+PS0='${STARSHIP_START_TIME:$((STARSHIP_START_TIME="$(starship_preexec_ps0)",STARSHIP_PREEXEC_READY=0,0)):0}'"${PS0-}"
+if [[ -z "${PROMPT_COMMAND-}" ]]; then PROMPT_COMMAND="starship_precmd"
+elif [[ "$PROMPT_COMMAND" != *"starship_precmd"* ]]; then STARSHIP_PROMPT_COMMAND="$PROMPT_COMMAND"; PROMPT_COMMAND="starship_precmd"; fi
+export STARSHIP_SHELL="bash"
+PS2="STARSHIP-CONT> "
+INIT
+  ;;
+  *) : ;;
+esac

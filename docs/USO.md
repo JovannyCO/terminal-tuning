@@ -19,7 +19,7 @@ bash setup.sh
 source ~/.bashrc
 ```
 
-Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta Ubuntu/WSL2, Debian o Cloud Shell antes de instalar. Instala los paquetes base necesarios, `gh` si falta, y copia los comandos y la configuración a tu usuario:
+Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta Ubuntu/WSL2, Debian o Cloud Shell antes de instalar. Instala los paquetes base necesarios y `gh` desde su repositorio oficial (cli.github.com, con la clave verificada por SHA256), y copia los comandos y la configuración a tu usuario:
 
 ```text
 ~/.local/bin/devup
@@ -152,16 +152,20 @@ Los tres binarios se instalan en `~/.local/bin`, con versiones y SHA256 oficiale
 ## Comprobaciones y documentación
 
 ```bash
-bash scripts/verify.sh
+bash scripts/verify.sh --completo
 ```
 
-Este verificador comprueba sintaxis Bash y JSON, incluidos los archivos JSONC
+Este verificador comprueba sintaxis Bash, JSON y TOML, incluidos los archivos JSONC
 del proyecto con comentarios en líneas independientes. Comprueba enlaces y
 anclas locales de Markdown fuera de bloques de código, y las cabeceras y
-dimensiones de los PNG.
-No analiza la sintaxis TOML ni sustituye una comprobación funcional de Starship.
-Usa Bash, awk, python3 y herramientas básicas de Ubuntu, sin ejecutar instaladores
-ni utilizar la red. Ejecuta las comprobaciones en local antes de publicar.
+dimensiones de los PNG. Si `shellcheck` está instalado (`sudo apt install shellcheck`),
+analiza los scripts Bash y se detiene ante cualquier aviso.
+Con `--completo` ejecuta además las pruebas de `tests/`: `git sync` y los modos PR
+contra remotos locales y un GitHub simulado, la recarga de `.bashrc` en una
+terminal real y el prompt de referencia comparado byte a byte. No sustituye una
+comprobación funcional de Starship.
+Usa Bash, awk, python3 y herramientas básicas de Ubuntu, en destinos temporales,
+sin ejecutar instaladores ni utilizar la red. Ejecuta las comprobaciones en local antes de publicar.
 Terminal Tuning mantiene sus comprobaciones en la terminal, sin configuración `.github`
 ni publicación de estados de pruebas o criterios en GitHub. La
 [guía de PR](GIT-PR.md) explica qué exige la fusión; GitHub conserva sus

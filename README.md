@@ -93,10 +93,10 @@ Sí. Descubre los submódulos recursivamente, valida el árbol y publica primero
 
 ### ¿Cómo puedo comprobar el proyecto antes de instalarlo?
 
-Puedes leer el [código del instalador](scripts/install.sh), usar `--dry-run` o preparar una [instalación aislada](docs/USO.md#instalar-o-actualizar). Para comprobar sintaxis y enlaces locales:
+Puedes leer el [código del instalador](scripts/install.sh), usar `--dry-run` o preparar una [instalación aislada](docs/USO.md#instalar-o-actualizar). Para comprobar sintaxis y enlaces locales, y con `--completo` también las pruebas de `tests/`:
 
 ```bash
-bash scripts/verify.sh
+bash scripts/verify.sh --completo
 ```
 
 Las comprobaciones se ejecutan en la terminal antes de publicar.
