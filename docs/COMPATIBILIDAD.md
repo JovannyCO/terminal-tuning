@@ -43,8 +43,9 @@ documenta **Settings → Themes → Color Theme** y el ajuste
 uno con una extensión. [Personalización de Cloud Shell](https://docs.cloud.google.com/shell/docs/configuring-cloud-shell),
 [temas del editor](https://docs.cloud.google.com/shell/docs/themes).
 
-El prompt y los listados Cloud evitan glifos Nerd Font; los símbolos Unicode
-estándar dependen de la fuente seleccionada. La paleta MD3 incluye terciario
+El prompt y los listados Cloud evitan glifos Nerd Font. Las esquinas
+redondeadas usan medios círculos Unicode (`◖ ◗`) y los íconos, emojis
+estándar; su forma depende de la fuente seleccionada y del navegador. La paleta MD3 incluye terciario
 **azul cian `#02BCF9`**. Esto no garantiza que el editor web reproduzca toda la
 apariencia de Windows Terminal.
 
@@ -58,8 +59,8 @@ Clonar Terminal Tuning por HTTPS no requiere SSH. Instalarlo no configura creden
 ni firma de otros repositorios. El alias conserva la rama de trabajo de cada
 repositorio: `main` para la principal pública de Terminal Tuning y `production` cuando
 sea la principal privada configurada por su propietario. `git syncPR` prepara
-PR y `git syncPRmerge` exige pruebas locales, criterios y auditoría independiente
-para fusionarlos. Consulta [Git sync](USO.md#git-sync).
+PR y `git syncPRmerge` los fusiona cuando están listos y su issue no tiene
+casillas pendientes. Consulta [Git sync](USO.md#git-sync).
 
 [![Cierre de compatibilidad: valida la interfaz y la persistencia en una sesión real](../assets/brand/compatibilidad-terminal-tuning-jovanny-co-footer.png)](../promptTMP.md)
 

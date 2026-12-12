@@ -65,12 +65,11 @@ devup -y
 
 `git sync` confirma, integra, comprueba en local y publica la rama de trabajo de cada repositorio. `devup -l` actualiza las CLI contempladas; `devup -y` incluye la actualización del sistema. Revisa la [guía de Git sync](docs/USO.md#git-sync) y la [guía de devup](docs/USO.md#devup) antes del primer uso.
 
-Para revisar cambios individuales, `git syncPR "mensaje"` publica y prepara PR
-con sus issues tras las pruebas locales; `git syncPRmerge` exige criterios,
-pruebas y auditoría independiente
-vigentes antes de fusionar, de hijos a padres. Consulta la [política y guía de
-PR](docs/GIT-PR.md). Los tres alias comparten el motor recursivo y conservan
-la firma y rama de trabajo de cada repositorio.
+Para revisar cambios individuales, `git syncPR "mensaje"` publica y prepara con
+`gh` un PR en borrador enlazado a su issue y con sus metadatos; `git syncPRmerge`
+fusiona, de hijos a padres, los PR listos cuyo issue no tenga casillas pendientes.
+Consulta la [guía de PR](docs/GIT-PR.md). Los tres alias conservan la firma y la
+rama de trabajo de cada repositorio.
 
 **Antes de publicar:** configura la autenticación y la firma que use tu repositorio. `git sync` agrega todos los archivos no ignorados; mantén credenciales y claves privadas fuera del control de versiones. Los detalles están en la [guía de uso](docs/USO.md#git-sync).
 
@@ -94,7 +93,7 @@ Sí. Descubre los submódulos recursivamente, valida el árbol y publica primero
 
 ### ¿Git sync abre o fusiona pull requests?
 
-`git sync` publica las ramas de trabajo. `git syncPR` prepara issues y PR en borrador tras pasar las pruebas locales. `git syncPRmerge` permite una fusión solicitada explícitamente cuando se cumplen la política, los criterios y la auditoría independiente: [guía de PR](docs/GIT-PR.md).
+`git sync` publica las ramas de trabajo. `git syncPR` prepara issues y PR en borrador tras pasar las pruebas locales. `git syncPRmerge` fusiona los PR que el responsable marcó listos y cuyo issue no tiene casillas pendientes: [guía de PR](docs/GIT-PR.md).
 
 ### ¿Cómo puedo comprobar el proyecto antes de instalarlo?
 
@@ -122,7 +121,7 @@ Puedes revisar esas decisiones en la [matriz de compatibilidad](docs/COMPATIBILI
 
 Convierto esas decisiones en herramientas que se pueden ejecutar y mantener. En Terminal Tuning, el instalador guarda respaldos, los comandos tienen una implementación común y el verificador local comprueba sintaxis y enlaces.
 
-Puedes revisar el [instalador](scripts/install.sh), el [comando Git sync](scripts/git-sync.sh), el [procesador JSON en Bash](scripts/git-json.sh) y el [verificador local](scripts/verify.sh).
+Puedes revisar el [instalador](scripts/install.sh), el [comando Git sync](scripts/git-sync.sh) y el [verificador local](scripts/verify.sh).
 
 **¿Buscas un Analista de Sistemas o un Desarrollador de Software para tu equipo?** [Conversemos sobre lo que necesitas resolver](mailto:proyectos@Jovanny.CO). También puedes conocer otros proyectos en [mi perfil de GitHub](https://github.com/JovannyCO) y conectar conmigo en [LinkedIn](https://www.linkedin.com/in/jovannyCO/).
 
