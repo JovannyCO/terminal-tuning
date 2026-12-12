@@ -164,3 +164,9 @@ if [[ ${TUNNING_PROMPT:-bash} == starship ]] && command -v starship &>/dev/null;
 else
     . "$DIRECTORIO_CONFIG_TUNNING/prompt-bash.sh"
 fi
+
+# ── Historia compartida (estilo DOSKEY) ──────────────────────────────────
+# Guarda cada comando al volver al prompt: ↑ lo encuentra también en las
+# terminales que se abran después. Va detrás del indicador, que lee el código
+# de salida del último comando; la guarda evita repetirlo al recargar .bashrc.
+[[ ${PROMPT_COMMAND:-} == *'history -a'* ]] || PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a"

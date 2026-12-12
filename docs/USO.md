@@ -56,7 +56,7 @@ El prompt Bash muestra usuario/host en naranja, directorio en azul cian sobre gr
 | Superficie | `#1C1B1F` |
 | Superficie variante | `#2B2930` |
 
-Incluye los atajos de la terminal de referencia: flechas arriba/abajo para buscar en el historial por prefijo, Tab para recorrer completados y Shift+Tab para retroceder. Conserva la zona horaria del sistema en Ubuntu/WSL y el tipo de terminal declarado por el emulador.
+Incluye los atajos de la terminal de referencia: flechas arriba/abajo para buscar en el historial por prefijo (cada comando se guarda al volver al prompt, así las terminales nuevas también lo encuentran), Tab para recorrer completados y Shift+Tab para retroceder. Conserva la zona horaria del sistema en Ubuntu/WSL y el tipo de terminal declarado por el emulador.
 
 Para activar también fastfetch y eza, o elegir el prompt Starship:
 

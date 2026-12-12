@@ -35,14 +35,14 @@ MENSAJE=${mensajes[*]:-Cambios en la matrix}
 
 # Con terminal se pide lo que falta; sin ella (agentes, CI) nada queda esperando una respuesta.
 if [[ -t 0 && -t 2 ]]; then INTERACTIVO=true; else INTERACTIVO=false; export GIT_TERMINAL_PROMPT=0; fi
+# Sin variables locales: read escribe directamente en la del llamador.
 preguntar() {
     [[ $INTERACTIVO == true ]] || return 1
-    local respuesta; read -rep "git $MODO: $1 " respuesta && [[ -n $respuesta ]] || return 1
-    printf -v "$2" '%s' "$respuesta"
+    read -rep "git $MODO: $1 " "$2" && [[ -n ${!2} ]]
 }
 
 RAIZ=$(git rev-parse --show-toplevel) || exit 1
-REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN=
+REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN= YO=
 declare -a ORDEN=()
 declare -A SLUG=() BASE=() PR=() INCIDENCIA=()
 
@@ -176,12 +176,13 @@ identidad() {
 
 autenticar_gh() {
     command -v gh >/dev/null || fallar 'Los modos PR necesitan GitHub CLI: sudo apt install gh.'
-    gh_ auth status --hostname github.com >/dev/null 2>&1 && return 0
-    if [[ $INTERACTIVO == true ]]; then
+    if ! gh_ auth status --hostname github.com >/dev/null 2>&1; then
+        [[ $INTERACTIVO == true ]] || fallar 'gh no está autenticado en github.com (gh auth login).'
         printf 'git %s: gh no está autenticado; iniciando gh auth login.\n' "$MODO" >&2
-        gh auth login --hostname github.com && gh_ auth status --hostname github.com >/dev/null 2>&1 && return 0
+        gh auth login --hostname github.com && gh_ auth status --hostname github.com >/dev/null 2>&1 ||
+            fallar 'gh no está autenticado en github.com (gh auth login).'
     fi
-    fallar 'gh no está autenticado en github.com (gh auth login).'
+    YO=$(gh_ api user -q .login) || fallar 'gh no pudo leer tu usuario de GitHub.'
 }
 
 # Antes de confirmar nada: conflictos, rama de cada repo y, en modos PR, su base y repositorio de GitHub.
@@ -208,6 +209,21 @@ cierres_pr() {
 
 # Ediciones por REST (gh api): funcionan igual en cualquier versión de gh.
 asignar() { gh_ api -X POST "repos/$1/issues/$2/assignees" -f "assignees[]=$3" >/dev/null || avisar "No pude asignar #$2 a $3."; }
+
+# En syncPR el responsable revisa el PR (aceptar o rechazar). GitHub no deja pedírselo al
+# autor, es decir, a quien ejecuta el alias: entonces se le asigna. syncPRmerge solo asigna.
+encargar() {
+    if [[ $MODO == syncPR ]]; then
+        if [[ ${3,,} == "${YO,,}" ]]; then
+            avisar "GitHub no permite pedir revisión al autor: PR #$2 asignado a $3."
+        elif gh_ api -X POST "repos/$1/pulls/$2/requested_reviewers" -f "reviewers[]=$3" >/dev/null; then
+            avisar "Revisión del PR #$2 pedida a $3."; return 0
+        else
+            avisar "No pude pedir la revisión del PR #$2 a $3; se le asigna."
+        fi
+    fi
+    asignar "$@"
+}
 
 color_etiqueta() { case $1 in proveedor:*) printf FF8A1F ;; celda:*) printf 1F6FEB ;; modelo:*) printf 8957E5 ;; esfuerzo:*) printf 2DA44E ;; *) printf EDEDED ;; esac; }
 
@@ -257,14 +273,15 @@ heredar_metadatos() {
 }
 
 publicar_pr() {
-    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} pr issue responsable titulo url ref
+    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} pr cierres= issue responsable titulo url ref
     [[ -n $slug ]] || { avisar 'Remoto fuera de github.com: sin PR.'; return 0; }
     if [[ $(g rev-list --count "$REMOTO/$base..HEAD") == 0 ]]; then avisar "Sin commits frente a $base: sin PR."; return 0; fi
     responsable=$(g config --get tunning.responsible) || responsable=${slug%%/*}
     pr=$(gh_ pr list -R "$slug" --head "$RAMA" --base "$base" --state open --json number -q '.[0].number // empty')
+    if [[ -n $pr ]]; then cierres=$(cierres_pr "$slug" "$pr") || detener "No pude leer los issues que cierra el PR #$pr."; fi
     issue=$(g config --get tunning.issue) || issue=
     if [[ $REPO == "$RAIZ" && -n $ISSUE ]]; then issue=$ISSUE; fi
-    if [[ -z $issue && -n $pr ]]; then read -r issue < <(cierres_pr "$slug" "$pr") || issue=; fi
+    if [[ -z $issue ]]; then issue=${cierres%%$'\n'*}; fi
     if [[ -z $issue ]]; then
         titulo=$MENSAJE; [[ $titulo != 'Cambios en la matrix' ]] || titulo="Sincronizar $RAMA hacia $base"
         url=$(gh_ issue create -R "$slug" --title "$titulo" --assignee "$responsable" \
@@ -276,13 +293,13 @@ publicar_pr() {
     if [[ -z $pr ]]; then
         titulo=$(gh_ issue view "$issue" -R "$slug" --json title -q .title)
         url=$(gh_ pr create -R "$slug" --draft --base "$base" --head "$RAMA" --title "$titulo" --body "Closes #$issue")
-        pr=${url##*/}; asignar "$slug" "$pr" "$responsable"; avisar "PR #$pr en borrador: $url"
+        pr=${url##*/}; avisar "PR #$pr en borrador: $url"; encargar "$slug" "$pr" "$responsable"
     else
-        if ! cierres_pr "$slug" "$pr" | grep -x -- "$issue" >/dev/null; then
+        if ! grep -qx -- "$issue" <<< "$cierres"; then
             gh_ api -X PATCH "repos/$slug/pulls/$pr" -f body="$(gh_ pr view "$pr" -R "$slug" --json body -q .body)"$'\n\n'"Closes #$issue" >/dev/null
         fi
-        asignar "$slug" "$pr" "$responsable"
         avisar "PR #$pr actualizado (issue #$issue)."
+        encargar "$slug" "$pr" "$responsable"
     fi
     heredar_metadatos "$slug" "$pr" "$issue"
     ref=$(g config --get tunning.ref) || ref=
@@ -291,14 +308,16 @@ publicar_pr() {
 }
 
 fusionar_pr() {
-    local slug=${SLUG[$REPO]-} pr=${PR[$REPO]-} cabeza estado cuerpo pendientes issue respuesta; local -a issues=()
+    local slug=${SLUG[$REPO]-} pr=${PR[$REPO]-} cabeza estado cierres cuerpo pendientes issue respuesta; local -a issues=()
     [[ -n $pr ]] || return 0
     cabeza=$(g rev-parse HEAD)
     estado=$(gh_ pr view "$pr" -R "$slug" --json isDraft,headRefOid -q '"\(.isDraft) \(.headRefOid)"')
     [[ ${estado#* } == "$cabeza" ]] || detener "El PR #$pr no apunta a ${cabeza:0:12}."
     # Los issues abiertos que cierra el PR deben tener sus casillas marcadas.
-    mapfile -t issues < <({ printf '%s\n' "${INCIDENCIA[$REPO]}"; cierres_pr "$slug" "$pr"; } | sort -un)
+    cierres=$(cierres_pr "$slug" "$pr") || detener "No pude leer los issues que cierra el PR #$pr."
+    mapfile -t issues < <(printf '%s\n' "${INCIDENCIA[$REPO]}" "$cierres" | sort -un)
     for issue in "${issues[@]}"; do
+        [[ -n $issue ]] || continue
         cuerpo=$(gh_ issue view "$issue" -R "$slug" --json state,body -q 'select(.state == "OPEN") | .body')
         pendientes=$(grep -E '^[[:space:]]*[-*+] \[ \]' <<< "$cuerpo") || continue
         detener "El issue #$issue tiene casillas pendientes:"$'\n'"$pendientes"
