@@ -124,8 +124,8 @@ vuelve a tu cuenta activa); sin terminal, se detiene con el motivo.
 - las comprobaciones pasaron en esa misma ejecución, sobre ese SHA.
 
 GitHub aplica sus propias reglas (revisiones, protecciones) y no se usa
-`--admin`. Si una fusión falla, los padres se detienen. Marcar una casilla es una
-revisión humana del criterio; que pasen las pruebas no lo cumple.
+`--admin`. Si una fusión falla, los padres se detienen. Marcar una casilla afirma que el
+criterio se cumplió y se verificó; que pasen las pruebas no basta.
 
 ## Configuración
 

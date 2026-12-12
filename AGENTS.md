@@ -76,8 +76,9 @@ sin relleno: queda en el PR como memoria para la persona que lo revisa.
 antes del push. Para otros proyectos configura sus comprobaciones mediante
 `tunning.test`; no supongas que las comprobaciones de Terminal Tuning validan sus
 submódulos. `git syncPRmerge` fusiona solo PR listos cuyo issue no tenga
-casillas pendientes: no marques casillas ni ejecutes `gh pr ready` solo porque
-pasaron las pruebas. Consulta [docs/GIT-PR.md](docs/GIT-PR.md).
+casillas pendientes. Marca en el issue las casillas de los criterios que cumpliste
+y verificaste; deja sin marcar las que dependen de una revisión que no hiciste
+(como el equipo real). Consulta [docs/GIT-PR.md](docs/GIT-PR.md).
 
 Comunica qué se verificó y qué queda pendiente. Una prueba local del perfil
 Cloud Shell no certifica su navegador, sus fuentes ni la persistencia real.
