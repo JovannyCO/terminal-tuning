@@ -194,7 +194,8 @@ leer_preferencias_guardadas() {
         clave=${palabras[0]%%=*}
         valor=${palabras[0]#*=}
         case "$clave=$valor" in
-            TUNNING_PROFILE=wsl|TUNNING_PROFILE=ubuntu|TUNNING_PROFILE=debian|TUNNING_PROFILE=cloudshell|TUNNING_PROMPT=bash|TUNNING_PROMPT=starship|TUNNING_EXTRAS=true|TUNNING_EXTRAS=false) ;;
+            TUNNING_PROFILE=*) continue ;; # El perfil siempre se detecta: el guardado no cuenta.
+            TUNNING_PROMPT=bash|TUNNING_PROMPT=starship|TUNNING_EXTRAS=true|TUNNING_EXTRAS=false) ;;
             *) detener_con_error "$ruta_archivo:$numero_linea: preferencia desconocida o inválida." ;;
         esac
         [[ ! -v preferencias_guardadas[$clave] ]] || detener_con_error "$ruta_archivo:$numero_linea: preferencia repetida."

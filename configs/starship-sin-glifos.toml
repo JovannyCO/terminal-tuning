@@ -5,30 +5,25 @@ add_newline = true
 # Variante sin íconos Nerd Font para terminales con fuentes fijas: Cloud Shell
 # y la Terminal de ChromeOS eligen la fuente de una lista propia, así que
 # cualquier glifo Nerd Font (incluidas las puntas powerline U+E0B4/U+E0B6) se
-# ve como rectángulo. Se mantienen los colores y la estructura MD3; las
-# esquinas redondeadas usan medios círculos Unicode (◖ ◗) y los íconos, emojis
-# estándar.
+# ve como rectángulo, y sus fuentes no cubren bien los medios círculos Unicode
+# (◖ ◗). Se mantienen los colores y la estructura MD3 con bloques rectos; los
+# íconos son emojis estándar.
 format = """
-[◖](fg:#FF6D00)\
 $os\
 $username\
-${env_var.TUNNING_EQUIPO}\
-[◗](fg:#FF6D00) [◖](fg:#02BCF9)\
+${env_var.TUNNING_EQUIPO} \
 $directory\
 $git_branch\
 $git_status\
 $fill\
-[◖](fg:#2B2930)\
 $nodejs\
 $rust\
 $golang\
 $java\
 $cmd_duration\
-[◗](fg:#2B2930 bg:#FF6D00)\
 $time\
-[◗](fg:#FF6D00)\
 $line_break\
-[╰ ](dim #FF6D00)$character """
+[╰ ](dimmed #FF6D00)$character"""
 
 [os]
 disabled = true
@@ -45,7 +40,7 @@ style_root = "bg:#CF6679 fg:#FFFFFF bold"
 format = "[@$env_value ](bg:#FF6D00 fg:#1C1B1F bold)"
 
 [directory]
-format = "[ 📂 $path$read_only ]($style)[◗](fg:#02BCF9)"
+format = "[ 📂 $path$read_only ]($style)"
 style = "bg:#02BCF9 fg:#1C1B1F bold"
 truncation_length = 4
 truncate_to_repo = true
@@ -53,12 +48,12 @@ read_only = " ro"
 read_only_style = "bg:#02BCF9 fg:#1C1B1F"
 
 [git_branch]
-format = "[◖](fg:#00897B)[ 🌿 $branch ]($style)"
+format = " [ 🌿 $branch ]($style)"
 style = "bg:#00897B fg:#FFFFFF bold"
 truncation_length = 50
 
 [git_status]
-format = "[$all_status$ahead_behind]($style)[◗](fg:#00897B)"
+format = "[$all_status$ahead_behind]($style)"
 style = "bg:#00897B fg:#FFD740 bold"
 conflicted  = "! "
 ahead       = "↑${count} "

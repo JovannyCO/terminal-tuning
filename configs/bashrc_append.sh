@@ -67,12 +67,12 @@ else
 fi
 
 if [[ ${TUNNING_EXTRAS:-false} == true ]] && command -v eza &>/dev/null; then
-    alias ls="eza --icons=$ICONOS_EZA --group-directories-first --color=always"
-    alias ll="eza -la --icons=$ICONOS_EZA --group-directories-first --color=always --git --header"
-    alias la="eza -a --icons=$ICONOS_EZA --group-directories-first --color=always"
-    alias lt="eza -T --icons=$ICONOS_EZA --color=always --level=3"
-    alias l="eza -1 --icons=$ICONOS_EZA --color=always"
-    alias lg="eza -la --icons=$ICONOS_EZA --git --git-ignore --color=always"
+    alias ls="eza --icons=$ICONOS_EZA --group-directories-first --color=auto"
+    alias ll="eza -la --icons=$ICONOS_EZA --group-directories-first --color=auto --git --header"
+    alias la="eza -a --icons=$ICONOS_EZA --group-directories-first --color=auto"
+    alias lt="eza -T --icons=$ICONOS_EZA --color=auto --level=3"
+    alias l="eza -1 --icons=$ICONOS_EZA --color=auto"
+    alias lg="eza -la --icons=$ICONOS_EZA --git --git-ignore --color=auto"
 else
     alias ls='ls --color=auto'
     alias ll='ls -alF --color=auto'
@@ -158,7 +158,15 @@ if [[ ${TUNNING_EXTRAS:-false} == true ]] && command -v fastfetch &>/dev/null &&
     fastfetch
 fi
 
-# ── Starship prompt ───────────────────────────────────────────────────────
+# ── Indicador (Starship o Bash) ──────────────────────────────────────────
+# Recargar .bashrc parte de los ganchos anteriores a Terminal Tuning: no duplica
+# PS0 ni history -a, ni deja activo el indicador previo al cambiar de prompt.
+if [[ -v __tunning_ganchos_originales ]]; then
+    PROMPT_COMMAND=${__tunning_ganchos_originales[0]} PS0=${__tunning_ganchos_originales[1]} PS2=${__tunning_ganchos_originales[2]}
+    unset STARSHIP_PROMPT_COMMAND
+else
+    __tunning_ganchos_originales=("${PROMPT_COMMAND-}" "${PS0-}" "${PS2-}")
+fi
 if [[ ${TUNNING_PROMPT:-bash} == starship ]] && command -v starship &>/dev/null; then
     eval "$(starship init bash)"
 else
@@ -168,5 +176,5 @@ fi
 # ── Historia compartida (estilo DOSKEY) ──────────────────────────────────
 # Guarda cada comando al volver al prompt: ↑ lo encuentra también en las
 # terminales que se abran después. Va detrás del indicador, que lee el código
-# de salida del último comando; la guarda evita repetirlo al recargar .bashrc.
+# de salida del último comando.
 [[ ${PROMPT_COMMAND:-} == *'history -a'* ]] || PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a"

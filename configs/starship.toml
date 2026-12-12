@@ -22,7 +22,7 @@ $cmd_duration\
 $time\
 [](fg:#FF6D00)\
 $line_break\
-[╰ ](dim #FF6D00)$character """
+[╰ ](dimmed #FF6D00)$character"""
 
 [os]
 disabled = false
@@ -55,7 +55,7 @@ read_only = " 󰌾"
 read_only_style = "bg:#02BCF9 fg:#1C1B1F"
 
 [git_branch]
-format = "[](fg:#00897B)[ $symbol$branch ]($style)"
+format = " [](fg:#00897B)[ $symbol$branch ]($style)"
 style = "bg:#00897B fg:#FFFFFF bold"
 symbol = "\uE0A0 "
 truncation_length = 50

@@ -10,6 +10,8 @@
 #   devup --boot     Pregunta una vez por arranque de la máquina (lo usa ~/.bashrc)
 
 CIAN='\033[0;36m'; VERDE='\033[0;32m'; AMARILLO='\033[1;33m'; ROJO='\033[0;31m'; TENUE='\033[2m'; RESTABLECER_COLOR='\033[0m'
+# Cloud Shell y la Terminal de ChromeOS (perfil debian) no tienen Nerd Font.
+ICONO=$'\xf3\xb0\x9a\xb0'; [[ ${TUNNING_PROFILE:-} != @(cloudshell|debian) && -z ${CLOUD_SHELL:-} ]] || ICONO='↻'
 
 set -uo pipefail
 
@@ -58,7 +60,7 @@ actualizar_herramientas() {  # $1 = full | light
 
 preguntar_actualizacion() {
     [[ -t 0 ]] || { echo "devup: usa -y o -l para actualizar sin interacción."; return 0; }
-    echo -e "${CIAN}󰚰 Actualizar entorno${RESTABLECER_COLOR} ${TENUE}· última actualización completa: $(ultima_actualizacion)${RESTABLECER_COLOR}"
+    echo -e "${CIAN}${ICONO} Actualizar entorno${RESTABLECER_COLOR} ${TENUE}· última actualización completa: $(ultima_actualizacion)${RESTABLECER_COLOR}"
     echo -e "   ${VERDE}[s]${RESTABLECER_COLOR} todo   ${VERDE}[l]${RESTABLECER_COLOR} ligero, sin apt   ${VERDE}[N]${RESTABLECER_COLOR} no\n   ${TENUE}Tiempo de espera: ${TIEMPO_ESPERA} s, luego toma 'no'${RESTABLECER_COLOR}"
     local respuesta=''
     read -r -n 1 -t "$TIEMPO_ESPERA" -p "   > " respuesta; echo
@@ -78,7 +80,7 @@ case ${1:-} in
         mkdir -p "$DIRECTORIO_ESTADO" || exit 1
         marca="$DIRECTORIO_ESTADO/boot-$(cat /proc/sys/kernel/random/boot_id)"
         [[ -e "$marca" ]] && exit 0
-        hay_conexion || { echo -e "${TENUE}󰚰 devup: sin conexión; se preguntará en la próxima terminal${RESTABLECER_COLOR}"; exit 0; }
+        hay_conexion || { echo -e "${TENUE}${ICONO} devup: sin conexión; se preguntará en la próxima terminal${RESTABLECER_COLOR}"; exit 0; }
         # Creación atómica: si abres varias terminales a la vez, solo una pregunta.
         ( set -C; : > "$marca" ) 2>/dev/null || exit 0
         find "$DIRECTORIO_ESTADO" -name 'boot-*' ! -newer "$marca" ! -path "$marca" -delete 2>/dev/null
