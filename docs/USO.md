@@ -6,11 +6,11 @@
 
 [Volver a la portada](../README.md)
 
-Configuración reproducible de los tres componentes de uso diario: **prompt Material MD3**, **`git sync`** y **`devup`**. Ubuntu 26 sobre WSL2 usa el prompt Bash de la terminal de referencia. Se conservan Starship, fastfetch y eza como opciones, y la variante de Google Cloud Shell sin iconos Nerd Font.
+Configuración reproducible de los tres componentes de uso diario: **prompt Material MD3**, **`git sync`** y **`devup`**. Ubuntu 26 sobre WSL2 usa el prompt Bash de la terminal de referencia. Se conservan Starship, fastfetch y eza como opciones, y una variante sin iconos Nerd Font para Google Cloud Shell y Debian (Linux de ChromeOS).
 
 ## Instalar o actualizar
 
-En Ubuntu 26.04, con `bash` y `git` disponibles, clona este repo y ejecuta:
+En Ubuntu 26.04 o Debian 13 (incluido Linux de ChromeOS), con `bash` y `git` disponibles, clona este repo y ejecuta:
 
 ```bash
 git clone https://github.com/JovannyCO/terminal-tuning.git
@@ -19,7 +19,7 @@ bash setup.sh
 source ~/.bashrc
 ```
 
-Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta Ubuntu/WSL2 o Cloud Shell antes de instalar. Instala los paquetes base necesarios y copia los comandos y la configuración a tu usuario:
+Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta Ubuntu/WSL2, Debian o Cloud Shell antes de instalar. Instala los paquetes base necesarios, `gh` si falta, y copia los comandos y la configuración a tu usuario:
 
 ```text
 ~/.local/bin/devup
@@ -75,7 +75,7 @@ Starship activa también los extras. `--prompt bash` conserva los extras previam
 
 El perfil reproduce fuente tamaño 13, peso normal, opacidad 92, acrílico, márgenes `14, 10, 14, 10` y antialiasing `cleartype`. El instalador Linux no modifica Windows Terminal; Microsoft documenta los [esquemas](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes) y la [apariencia por perfil](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-appearance).
 
-En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emulador y selecciónala en sus preferencias.
+En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emulador y selecciónala en sus preferencias. En Debian se usa la variante sin iconos Nerd Font, porque la Terminal de ChromeOS elige la fuente de su propia lista.
 
 ## Git sync
 
@@ -90,7 +90,9 @@ en `~/.local/bin/git-sync`, y se apoyan en git; los modos PR, también en `gh`.
 `git sync` confirma, integra, comprueba y publica el repositorio y sus submódulos
 inicializados, de hijos a padres. Si algo falla, se detiene en ese repositorio
 sin publicar sus padres y conserva el trabajo. Repetirlo sin cambios no crea
-commits. El contrato completo y la configuración están en la [guía de PR](GIT-PR.md).
+commits. Con terminal pide lo que falta (identidad, rama, remoto, `gh auth login`);
+sin terminal se detiene con el motivo, sin quedar esperando. El contrato completo
+y la configuración están en la [guía de PR](GIT-PR.md#con-y-sin-terminal).
 
 `.brand` y los repositorios `__X` (no los kits `___X`) son de solo lectura: el
 alias no los recorre ni modifica y el padre registra su SHA tal como esté.
@@ -103,8 +105,8 @@ git config --add tunning.test 'bash scripts/verify.sh'
 git config --add tunning.test 'npm test'
 ```
 
-Para publicar, configura tu nombre y correo, la autenticación del remoto y, si
-firmas, `commit.gpgsign` y tu clave; la configuración de shell establece
+Si faltan tu nombre y correo de Git, el alias los pide. Configura la
+autenticación del remoto y, si firmas, `commit.gpgsign` y tu clave; la configuración de shell establece
 `GPG_TTY` en sesiones interactivas. Puedes clonar este repositorio por HTTPS sin
 SSH.
 

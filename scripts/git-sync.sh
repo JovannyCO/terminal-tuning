@@ -9,7 +9,9 @@ De hijos a padres: confirma, integra <remoto>/<rama> y production, comprueba y p
 syncPR prepara issue y PR en borrador; syncPRmerge además fusiona los PR listos
 cuyo issue no tenga casillas pendientes. .brand y __X son de solo lectura.
 Comprobaciones: tunning.test (varios valores) o bash scripts/verify.sh.
---staged confirma solo lo preparado y los submódulos que avanzaron. Ver docs/GIT-PR.md.'
+--staged confirma solo lo preparado y los submódulos que avanzaron.
+Con terminal pide lo que falta (identidad, rama, remoto, gh auth login); sin ella
+termina sin esperar respuestas. Ver docs/GIT-PR.md.'
 
 MODO=sync
 if [[ ${1-} == --tunning-mode=* ]]; then MODO=${1#*=}; shift; fi
@@ -30,6 +32,14 @@ while (($#)); do
     esac
 done
 MENSAJE=${mensajes[*]:-Cambios en la matrix}
+
+# Con terminal se pide lo que falta; sin ella (agentes, CI) nada queda esperando una respuesta.
+if [[ -t 0 && -t 2 ]]; then INTERACTIVO=true; else INTERACTIVO=false; export GIT_TERMINAL_PROMPT=0; fi
+preguntar() {
+    [[ $INTERACTIVO == true ]] || return 1
+    local respuesta; read -rep "git $MODO: $1 " respuesta && [[ -n $respuesta ]] || return 1
+    printf -v "$2" '%s' "$respuesta"
+}
 
 RAIZ=$(git rev-parse --show-toplevel) || exit 1
 REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN=
@@ -57,11 +67,25 @@ recorrer() {
 
 # Rama, remoto de integración y remoto de publicación del repositorio actual (RAMA vacía si HEAD está separado).
 leer_rama() {
+    local remoto url
     RAMA=$(g symbolic-ref --quiet --short HEAD) || RAMA=
     [[ -n $RAMA ]] || return 0
     REMOTO=$(g config --get "branch.$RAMA.remote") || REMOTO=origin
     PUBLICAR_EN=$(g config --get "branch.$RAMA.pushRemote") || PUBLICAR_EN=$(g config --get remote.pushDefault) || PUBLICAR_EN=$REMOTO
-    g remote get-url "$PUBLICAR_EN" >/dev/null 2>&1 || detener "La rama $RAMA no tiene remoto ($PUBLICAR_EN)."
+    for remoto in "$REMOTO" "$PUBLICAR_EN"; do
+        g remote get-url "$remoto" >/dev/null 2>&1 && continue
+        preguntar "Falta el remoto $remoto. URL del repositorio:" url || detener "La rama $RAMA no tiene remoto ($remoto)."
+        g remote add "$remoto" "$url" || detener "No pude crear el remoto $remoto."
+    done
+}
+
+# Crea y activa una rama con el nombre que dé el usuario (solo con terminal).
+nueva_rama() {
+    local nombre
+    preguntar "$1 Nombre de la rama nueva (p. ej., 123-cambio):" nombre || return 1
+    g check-ref-format --branch "$nombre" >/dev/null || detener "Nombre de rama inválido: $nombre."
+    g switch --quiet -c "$nombre" || detener "No pude crear la rama $nombre."
+    leer_rama
 }
 
 repositorio_github() {
@@ -73,10 +97,8 @@ repositorio_github() {
     esac
 }
 
-limpio() {
-    if [[ $SOLO_PREPARADO == true ]]; then g diff --cached --quiet
-    else [[ -z $(g status --porcelain --untracked-files=all --ignore-submodules=dirty) ]]; fi
-}
+sin_cambios() { [[ -z $(g status --porcelain --untracked-files=all --ignore-submodules=dirty) ]]; }
+limpio() { if [[ $SOLO_PREPARADO == true ]]; then g diff --cached --quiet; else sin_cambios; fi; }
 
 confirmar() {
     local meses=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
@@ -117,7 +139,7 @@ integrar() {
         g rev-parse --verify --quiet "refs/remotes/$REMOTO/$rama" >/dev/null || continue
         if ! g merge-base --is-ancestor "$REMOTO/$rama" HEAD; then
             avisar "Integrando $REMOTO/$rama..."
-            g merge --quiet --no-edit "$REMOTO/$rama" || detener "El merge de $REMOTO/$rama necesita resolución; se conserva el trabajo."
+            g merge --quiet --no-edit "$REMOTO/$rama" || detener "Conflictos al integrar $REMOTO/$rama: resuélvelos (git status), git add y repite."
         fi
     done
     conciliar_submodulos
@@ -143,15 +165,39 @@ publicar() {
     avisar "Publicado $PUBLICAR_EN/$RAMA ($(g rev-parse --short HEAD))."
 }
 
-# Modos PR: base y repositorio de GitHub de cada repo, comprobados antes de confirmar nada.
-preparar_prs() {
-    command -v gh >/dev/null || fallar 'Los modos PR necesitan GitHub CLI (gh).'
-    gh_ auth status --hostname github.com >/dev/null 2>&1 || fallar 'gh no está autenticado en github.com (gh auth login).'
+identidad() {
+    local clave valor
+    for clave in user.name user.email; do
+        git -C "$RAIZ" config --get "$clave" >/dev/null && continue
+        preguntar "Falta $clave de Git (se guarda en ~/.gitconfig):" valor || fallar "Falta $clave: git config --global $clave …"
+        git config --global "$clave" "$valor"
+    done
+}
+
+autenticar_gh() {
+    command -v gh >/dev/null || fallar 'Los modos PR necesitan GitHub CLI: sudo apt install gh.'
+    gh_ auth status --hostname github.com >/dev/null 2>&1 && return 0
+    if [[ $INTERACTIVO == true ]]; then
+        printf 'git %s: gh no está autenticado; iniciando gh auth login.\n' "$MODO" >&2
+        gh auth login --hostname github.com && gh_ auth status --hostname github.com >/dev/null 2>&1 && return 0
+    fi
+    fallar 'gh no está autenticado en github.com (gh auth login).'
+}
+
+# Antes de confirmar nada: conflictos, rama de cada repo y, en modos PR, su base y repositorio de GitHub.
+preparar() {
     for REPO in "${ORDEN[@]}"; do
-        leer_rama; [[ -n $RAMA ]] || continue
+        [[ -z $(g ls-files --unmerged) ]] || detener 'Hay conflictos sin resolver: resuélvelos (git status), git add y repite.'
+        leer_rama
+        if [[ -z $RAMA ]] && ! sin_cambios; then
+            nueva_rama 'HEAD separado con cambios.' || detener 'HEAD separado con cambios: elige una rama (git switch <rama>) y repite.'
+        fi
+        [[ -n $RAMA && $MODO != sync ]] || continue
         SLUG[$REPO]=$(repositorio_github); [[ -n ${SLUG[$REPO]} ]] || continue
         BASE[$REPO]=$(g config --get tunning.prBase) || BASE[$REPO]=$(gh_ repo view "${SLUG[$REPO]}" --json defaultBranchRef -q .defaultBranchRef.name)
-        [[ $RAMA != "${BASE[$REPO]}" ]] || detener "Estás en la base ${BASE[$REPO]}: crea una rama (git switch -c 123-cambio) y repite."
+        if [[ $RAMA == "${BASE[$REPO]}" ]]; then
+            nueva_rama "Estás en la base ${BASE[$REPO]}." || detener "Estás en la base ${BASE[$REPO]}: crea una rama (git switch -c 123-cambio) y repite."
+        fi
     done
 }
 
@@ -245,29 +291,30 @@ publicar_pr() {
 }
 
 fusionar_pr() {
-    local slug=${SLUG[$REPO]-} pr=${PR[$REPO]-} cabeza estado cuerpo issue; local -a issues=()
+    local slug=${SLUG[$REPO]-} pr=${PR[$REPO]-} cabeza estado cuerpo pendientes issue respuesta; local -a issues=()
     [[ -n $pr ]] || return 0
     cabeza=$(g rev-parse HEAD)
     estado=$(gh_ pr view "$pr" -R "$slug" --json isDraft,headRefOid -q '"\(.isDraft) \(.headRefOid)"')
-    [[ ${estado% *} == false ]] || detener "El PR #$pr es borrador: márcalo listo con «gh pr ready $pr -R $slug» y repite."
     [[ ${estado#* } == "$cabeza" ]] || detener "El PR #$pr no apunta a ${cabeza:0:12}."
-    # Todos los issues que cierra el PR deben tener sus casillas marcadas.
+    # Los issues abiertos que cierra el PR deben tener sus casillas marcadas.
     mapfile -t issues < <({ printf '%s\n' "${INCIDENCIA[$REPO]}"; cierres_pr "$slug" "$pr"; } | sort -un)
     for issue in "${issues[@]}"; do
-        cuerpo=$(gh_ issue view "$issue" -R "$slug" --json body -q .body)
-        if grep -Eq '^[[:space:]]*[-*+] \[ \]' <<< "$cuerpo"; then detener "El issue #$issue tiene casillas pendientes."; fi
+        cuerpo=$(gh_ issue view "$issue" -R "$slug" --json state,body -q 'select(.state == "OPEN") | .body')
+        pendientes=$(grep -E '^[[:space:]]*[-*+] \[ \]' <<< "$cuerpo") || continue
+        detener "El issue #$issue tiene casillas pendientes:"$'\n'"$pendientes"
     done
+    if [[ ${estado% *} != false ]]; then
+        preguntar "El PR #$pr es borrador. ¿Marcarlo listo y fusionarlo? [s/N]" respuesta && [[ ${respuesta,,} == s* ]] &&
+            gh_ pr ready "$pr" -R "$slug" >/dev/null ||
+            detener "El PR #$pr es borrador: márcalo listo con «gh pr ready $pr -R $slug» y repite."
+    fi
     gh_ pr merge "$pr" -R "$slug" --merge --match-head-commit "$cabeza" || detener "GitHub no fusionó el PR #$pr; los padres se detienen."
     avisar "PR #$pr fusionado."
 }
 
 sincronizar() {
     leer_rama
-    if [[ -z $RAMA ]]; then
-        [[ -z $(g status --porcelain --untracked-files=all --ignore-submodules=dirty) ]] ||
-            detener 'HEAD separado con cambios: elige una rama (git switch <rama>) y repite.'
-        avisar 'HEAD separado sin cambios: no se publica.'; return 0
-    fi
+    if [[ -z $RAMA ]]; then avisar 'HEAD separado sin cambios: no se publica.'; return 0; fi
     confirmar "$MENSAJE"
     integrar
     comprobar
@@ -278,6 +325,8 @@ sincronizar() {
 
 ! es_solo_lectura "$RAIZ" || fallar 'Repositorio de solo lectura (.brand o __X): no se sincroniza.'
 recorrer "$RAIZ"
-[[ $MODO == sync ]] || preparar_prs
+identidad
+[[ $MODO == sync ]] || autenticar_gh
+preparar
 for REPO in "${ORDEN[@]}"; do sincronizar; done
 REPO=$RAIZ; avisar "Listo: ${#ORDEN[@]} repositorios en ${SECONDS}s."
