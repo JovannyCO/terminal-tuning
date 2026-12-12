@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 
 DIRECTORIO_REPOSITORIO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-# Conserva los marcadores históricos para reconocer instalaciones anteriores.
+# Delimitan el bloque gestionado en .bashrc.
 MARCADOR_INICIO='# === TUNNING TERMINAL SETUP - MATERIAL MD3 ==='
 MARCADOR_FIN='## FIN TUNNING TERMINAL SETUP ##'
 directorio_preparacion=''
@@ -209,8 +209,7 @@ proteger_literal_bash() {
 }
 
 preparar_archivo_bashrc() {
-    local ruta_archivo=$1 linea linea_sin_espacios dentro_del_bloque=false contenido_ajeno='' arranque_anterior
-    arranque_anterior='command -v devup &>/dev/null && [[ $- == *i* ]] && devup --boot'
+    local ruta_archivo=$1 linea linea_sin_espacios dentro_del_bloque=false contenido_ajeno=''
     : > "$directorio_preparacion/bashrc-contenido_ajeno"
     if [[ -e $ruta_archivo ]]; then
         [[ -f $ruta_archivo && -r $ruta_archivo ]] || detener_con_error "No se puede leer el archivo de Bash: $ruta_archivo."
@@ -223,7 +222,7 @@ preparar_archivo_bashrc() {
             elif [[ $linea_sin_espacios == "$MARCADOR_FIN" ]]; then
                 [[ $dentro_del_bloque == true ]] || detener_con_error '.bashrc contiene un cierre de Terminal Tuning sin apertura.'
                 dentro_del_bloque=false
-            elif [[ $dentro_del_bloque == false && $linea_sin_espacios != "$arranque_anterior" ]]; then
+            elif [[ $dentro_del_bloque == false ]]; then
                 if [[ $perfil == cloudshell && ( $linea_sin_espacios == 'source /google/devshell/bashrc.google' || $linea_sin_espacios == '. /google/devshell/bashrc.google' ) ]]; then continue; fi
                 printf '%s\n' "$linea" >> "$directorio_preparacion/bashrc-contenido_ajeno"
             fi
@@ -247,8 +246,6 @@ preparar_configuracion_git() {
             detener_con_error 'La configuración Git no es válida; no se ha modificado el destino.'
         fi
     done
-    # La firma la decide commit.gpgsign; esta preferencia de versiones anteriores ya no se usa.
-    git config --file "$directorio_preparacion/gitconfig" --unset-all tunning.syncSign || :
 }
 
 agregar_archivo_al_plan() {
@@ -322,11 +319,6 @@ done
 for comando_instalable in 'devup.sh:devup' 'git-sync.sh:git-sync'; do
     agregar_archivo_al_plan ".local/bin/${comando_instalable#*:}" "$DIRECTORIO_REPOSITORIO/scripts/${comando_instalable%%:*}" 755
 done
-# Módulos de versiones anteriores de git sync.
-obsoletos=()
-for ruta_destino in "$directorio_destino/.local/bin/git-pr.sh" "$directorio_destino/.local/bin/git-json.sh"; do
-    if [[ -e $ruta_destino || -L $ruta_destino ]]; then obsoletos+=("$ruta_destino"); fi
-done
 if [[ $activar_extras == true ]]; then
     variante=''
     if [[ $perfil == cloudshell ]]; then variante=-cloudshell; fi
@@ -338,7 +330,6 @@ agregar_archivo_al_plan '.gitconfig' "$directorio_preparacion/gitconfig" 600
 agregar_archivo_al_plan '.bashrc' "$directorio_preparacion/bashrc" 644
 printf 'Entorno: %s; indicador: %s; extras: %s; destino: %s\n' "$perfil" "$indicador_terminal" "$activar_extras" "$directorio_destino"
 for ruta_destino in "${rutas_destino[@]}"; do printf '  Actualizar: %s\n' "$ruta_destino"; done
-for ruta_destino in "${obsoletos[@]}"; do printf '  Retirar: %s\n' "$ruta_destino"; done
 if [[ $omitir_paquetes != true ]]; then
     printf 'Paquetes: git, curl, ca-certificates, bash-completion, util-linux, gnupg'
     if [[ $activar_extras == true ]]; then printf ' y herramientas opcionales'; fi
@@ -355,6 +346,5 @@ if [[ $omitir_paquetes != true ]]; then
 fi
 if ((${#rutas_destino[@]})); then aplicar_cambios;
 else printf 'La configuración ya está actualizada.\n'; fi
-if ((${#obsoletos[@]})); then rm -f -- "${obsoletos[@]}"; fi
 printf 'Configuración completa. Abre una terminal nueva o ejecuta: source ~/.bashrc\n'
 if [[ $perfil == wsl ]]; then printf 'Windows Terminal: importa el esquema y el perfil de configs/; consulta README.md.\n'; fi

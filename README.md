@@ -42,8 +42,6 @@ source ~/.bashrc
 
 El instalador detecta Ubuntu/WSL2 o Cloud Shell. En Ubuntu/WSL2 utiliza el prompt Bash; Cloud Shell conserva su variante sin iconos Nerd Font. Los comandos quedan instalados en tu usuario y siguen funcionando aunque muevas el checkout.
 
-Si ya usabas **Tunning**, conserva tu configuración: las rutas y claves internas `tunning` siguen siendo compatibles. Consulta [cómo actualizar el remoto y reinstalar](docs/USO.md#compatibilidad-con-instalaciones-anteriores).
-
 Si ya tienes las dependencias, puedes inspeccionar los cambios antes de aplicarlos:
 
 ```bash
@@ -83,10 +81,6 @@ Puedes clonar este repositorio público por HTTPS sin configurar SSH ni iniciar 
 
 El instalador conserva la identidad, la firma, el prompt y los extras elegidos, y guarda respaldos de los archivos que reemplaza. Una reinstalación sin cambios no duplica bloques de configuración. Para cambiar de selección usa `--prompt`, `--extras` o `--no-extras`: [guía de instalación](docs/USO.md#instalar-o-actualizar).
 
-### ¿Debo migrar la configuración si ya usaba Tunning?
-
-Las rutas `~/.config/tunning`, los respaldos y las claves Git `tunning.*` se conservan. Actualiza el remoto del checkout y reinstala sus archivos con `bash setup.sh --no-packages`: [compatibilidad con instalaciones anteriores](docs/USO.md#compatibilidad-con-instalaciones-anteriores).
-
 ### ¿Git sync también publica los submódulos?
 
 Sí. Descubre los submódulos recursivamente, valida el árbol y publica primero los hijos. Después publica las referencias de los padres. Si falla un hijo, sus padres no se publican. Un HEAD separado necesita una rama configurada inequívoca: [comportamiento y preferencias](docs/USO.md#git-sync).
@@ -115,7 +109,7 @@ Las pruebas locales en destinos temporales comprueban la instalación y conserva
 
 Mi trabajo comienza por entender qué necesita la persona que usa el sistema y qué debe conservarse al cambiarlo. En Terminal Tuning, eso se traduce en distinguir los entornos, respetar la configuración existente y definir qué ocurre cuando falta una rama o falla una operación.
 
-Puedes revisar esas decisiones en la [matriz de compatibilidad](docs/COMPATIBILIDAD.md), la [guía de uso](docs/USO.md) y el [diagnóstico de Ubuntu y WSL2](VALIDACION-Ubuntu-26-WSL2.md).
+Puedes revisar esas decisiones en la [matriz de compatibilidad](docs/COMPATIBILIDAD.md) y la [guía de uso](docs/USO.md).
 
 ### Desarrollador de Software
 

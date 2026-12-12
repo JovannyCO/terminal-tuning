@@ -28,8 +28,7 @@ La descripción y los topics se guardan en GitHub, fuera de los archivos version
 **Topics (14):** `ubuntu`, `wsl2`, `google-cloud-shell`, `bash`, `terminal`, `developer-experience`, `dotfiles`, `material-design-3`, `git`, `git-submodules`, `automation`, `terminal-setup`, `shell-customization`, `developer-environment`.
 
 El repositorio usa la marca **Terminal Tuning** y el nombre público
-`JovannyCO/terminal-tuning`. La [guía de uso](USO.md#compatibilidad-con-instalaciones-anteriores)
-explica cómo actualizar los remotos y conservar la configuración de usuario.
+`JovannyCO/terminal-tuning`.
 
 Si cambia el alcance del proyecto, actualiza tanto estos metadatos como el README. Mantén el nombre profesional, los dos roles y los datos de contacto consistentes; evita repetir palabras clave sin aportar información.
 

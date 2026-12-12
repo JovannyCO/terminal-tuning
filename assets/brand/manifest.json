@@ -274,63 +274,6 @@
       ]
     },
     {
-      "document": "VALIDACION-Ubuntu-26-WSL2.md",
-      "method": "imagegen",
-      "pieces": [
-        {
-          "kind": "header",
-          "output": "assets/brand/diagnostico-ubuntu-26-wsl2-jovanny-co-header.png",
-          "prompt": "Use case: ads-marketing. Asset type: complete Spanish Markdown brand banner, landscape ratio 1942:809. Generate a FINISHED banner, all lettering is generated in the image, not an empty template. Input Image 1 is style reference only; DO NOT copy its wording or its bulb. Brand: Jovanny.CO. Design: polished Material Design 3 dark background #1C1B1F and #2B2930, dimensional softly rounded charcoal 3D technical illustration on right, three accent paths orange #FF6D00 teal #00897B cyan #02BCF9, clear white Inter/Roboto equivalent typography left. Desired canvas 1942 x 809 px, wide 2.4005:1 panorama; keep all content at least 80 px from edges. Left 58 percent is readable text and right 42 percent detailed recognizable thematic 3D scene. Main headline large, accurate Spanish accents; support short; full name and BOTH professions in same font size and weight, two separate lines if useful; CTA orange. Reserve upper right exact 96x96 px plus breathing room completely empty dark background so a separate original logo can later be placed. NO lightbulbs, bulbs, emoji, logos, certification seals, watermark, empty cards, empty buttons, or extra unrequested words anywhere. Match reference hierarchy and palette but adapt thematic illustration and exact wording below.\nExact text, verbatim and ONLY these words, with generous clear letterspacing:\n1. \"La terminal, bajo revisión.\"\n2. \"Evidencias, faltantes y reconciliación de Ubuntu/WSL2.\"\n3. \"Jovanny.CO · Jovanny Medina Cifuentes\"\n4. \"Analista de Sistemas\"\n5. \"Desarrollador de Software\"\n6. \"Leer el diagnóstico →\"\nThematic 3D scene: Recognizable 3D audit scene: a clipboard filled with short technical rows and mixed progress indicators, a magnifying lens over meaningful terminal code, and connected configuration gears. Reflect an initial diagnosis with findings and subsequent corrections; avoid all-pass certification symbolism.",
-          "text": [
-            "La terminal, bajo revisión.",
-            "Evidencias, faltantes y reconciliación de Ubuntu/WSL2.",
-            "Jovanny.CO · Jovanny Medina Cifuentes",
-            "Analista de Sistemas",
-            "Desarrollador de Software",
-            "Leer el diagnóstico →"
-          ],
-          "destination": "#diagnóstico-inicial",
-          "sha256": "e4cc86abac46fe143c6e3de102713c156f069452c61e8ccc959218cb40c6553e",
-          "width": 1942,
-          "height": 809,
-          "editPrompt": "Use case: precise-object-edit. Edit the provided complete Spanish banner. Preserve EVERY existing text character on the left exactly, preserve typography, CTA, layout, dark palette, 3D scene lighting, dimensions 1942x809 and EMPTY upper-right 96x96 corner. Change ONLY the two small logo modules at the far right: remove the Ubuntu orange ring logo and Windows blue four-pane logo; replace them with two generic 3D technical elements, one gear and one chip, using orange and cyan accent. No product/company/vendor logos, no lightbulb or bulb or emoji anywhere. Terminal text should be abstract shell code strokes with no vendor logos. Keep clipboard, magnifier and configuration gears. Do not add text or invented certifications. The result must retain verbatim \"La terminal, bajo revisión.\" / \"Evidencias, faltantes y reconciliación de Ubuntu/WSL2.\" / \"Jovanny.CO · Jovanny Medina Cifuentes\" / \"Analista de Sistemas\" / \"Desarrollador de Software\" / \"Leer el diagnóstico →\".",
-          "reference": ".brand/assets/brand/identidad-de-marca-jovanny-co-header.png",
-          "visualValidation": "Read at 830 px; exact Spanish copy and both roles; margins intact; unique original logo; no third-party logos or invented validation.",
-          "generation_artifact": "exec-dfe0c1ec-13c9-4b4f-a352-3c8e01821122.png",
-          "normalization": "Resize uniformly within 1942x809, then center/extend before inserting the original badge; never resize the saved final after insertion.",
-          "original_logo_composite": "magick banner-base.png '(' .brand/assets/brands/jovanny-co/logo-jovanny-co.png -resize 64x64 ')' -gravity northeast -geometry +32+32 -compose over -composite banner-final.png",
-          "editPromptColor": "Use case: precise-object-edit. This is a strict minimal color correction of the supplied finished Spanish brand banner. Change ONLY the ink color of these TWO existing profession lines below the author's name on the left: \"Analista de Sistemas\" must be bright teal #35C7AE, and \"Desarrollador de Software\" must be cyan #02BCF9. Preserve their current exact letter shapes, spelling, accents, font size, weight, spacing and position; the two professions must retain equal typographic emphasis. Every other pixel and element should remain as close to the input as possible: all other text in exact original color and wording, heading, subtitle, author, orange CTA, dark background, 3D scene, all code, gears and objects, margins, composition. DO NOT redesign, relayout, add, remove or recolor any other object or text. Keep 1942 x 809 px landscape proportions. Preserve the entirely EMPTY upper-right corner for a separate original logo inserted later. NO logos, no lightbulbs, no emoji, no watermarks. Exact complete wording to preserve verbatim: \"La terminal, bajo revisión.\" / \"Evidencias, faltantes y reconciliación de Ubuntu/WSL2.\" / \"Jovanny.CO · Jovanny Medina Cifuentes\" / \"Analista de Sistemas\" / \"Desarrollador de Software\" / \"Leer el diagnóstico →\". Again, recolor only the two profession text lines; preserve everything else.",
-          "colorReferenceInput": "marca-entorno-diagnostico-header-finalbase.png",
-          "previousGeneratedSource": "exec-dfe0c1ec-13c9-4b4f-a352-3c8e01821122.png"
-        },
-        {
-          "kind": "footer",
-          "output": "assets/brand/diagnostico-ubuntu-26-wsl2-jovanny-co-footer.png",
-          "prompt": "Use case: ads-marketing. Asset type: complete Spanish Markdown brand banner, landscape ratio 1942:809. Generate a FINISHED banner, all lettering is generated in the image, not an empty template. Input Image 1 is style reference only; DO NOT copy its wording or its bulb. Brand: Jovanny.CO. Design: polished Material Design 3 dark background #1C1B1F and #2B2930, dimensional softly rounded charcoal 3D technical illustration on right, three accent paths orange #FF6D00 teal #00897B cyan #02BCF9, clear white Inter/Roboto equivalent typography left. Desired canvas 1942 x 809 px, wide 2.4005:1 panorama; keep all content at least 80 px from edges. Left 58 percent is readable text and right 42 percent detailed recognizable thematic 3D scene. Main headline large, accurate Spanish accents; support short; full name and BOTH professions in same font size and weight, two separate lines if useful; CTA orange. Reserve upper right exact 96x96 px plus breathing room completely empty dark background so a separate original logo can later be placed. NO lightbulbs, bulbs, emoji, logos, certification seals, watermark, empty cards, empty buttons, or extra unrequested words anywhere. Match reference hierarchy and palette but adapt thematic illustration and exact wording below.\nExact text, verbatim and ONLY these words, with generous clear letterspacing:\n1. \"La evidencia fija el siguiente paso.\"\n2. \"Queda probar la reconstrucción en una WSL limpia.\"\n3. \"Jovanny.CO · Jovanny Medina Cifuentes\"\n4. \"Analista de Sistemas\"\n5. \"Desarrollador de Software\"\n6. \"Revisar el trabajo necesario →\"\nThematic 3D scene: Complementary 3D audit checklist with a completed analysis document, mixed technical status rows, a small fresh terminal window and connected configuration gears. It indicates a recorded diagnosis and next reconstruction test still pending. Do not imply complete certification or a passing clean-install test.",
-          "text": [
-            "La evidencia fija el siguiente paso.",
-            "Queda probar la reconstrucción en una WSL limpia.",
-            "Jovanny.CO · Jovanny Medina Cifuentes",
-            "Analista de Sistemas",
-            "Desarrollador de Software",
-            "Revisar el trabajo necesario →"
-          ],
-          "destination": "#trabajo-necesario-para-dar-la-reconstrucción-por-validada",
-          "sha256": "4e365a6cf0739b442c4d77bb179a69a94c6f7c67bde9952a96c0ab7dffc6d14f",
-          "width": 1942,
-          "height": 809,
-          "reference": ".brand/assets/brand/identidad-de-marca-jovanny-co-footer.png",
-          "visualValidation": "Read at 830 px; exact Spanish copy and both roles; margins intact; unique original logo; no third-party logos or invented validation.",
-          "generation_artifact": "exec-7a2dceb3-777d-4c29-89b1-0aa31b0f7ad3.png",
-          "normalization": "Resize uniformly within 1942x809, then center/extend before inserting the original badge; never resize the saved final after insertion.",
-          "original_logo_composite": "magick banner-base.png '(' .brand/assets/brands/jovanny-co/logo-jovanny-co.png -resize 64x64 ')' -gravity northeast -geometry +32+32 -compose over -composite banner-final.png",
-          "editPromptColor": "Use case: precise-object-edit. This is a strict minimal color correction of the supplied finished Spanish brand banner. Change ONLY the ink color of these TWO existing profession lines below the author's name on the left: \"Analista de Sistemas\" must be bright teal #35C7AE, and \"Desarrollador de Software\" must be cyan #02BCF9. Preserve their current exact letter shapes, spelling, accents, font size, weight, spacing and position; the two professions must retain equal typographic emphasis. Every other pixel and element should remain as close to the input as possible: all other text in exact original color and wording, heading, subtitle, author, orange CTA, dark background, 3D scene, all code, gears and objects, margins, composition. DO NOT redesign, relayout, add, remove or recolor any other object or text. Keep 1942 x 809 px landscape proportions. Preserve the entirely EMPTY upper-right corner for a separate original logo inserted later. NO logos, no lightbulbs, no emoji, no watermarks. Exact complete wording to preserve verbatim: \"La evidencia fija el siguiente paso.\" / \"Queda probar la reconstrucción en una WSL limpia.\" / \"Jovanny.CO · Jovanny Medina Cifuentes\" / \"Analista de Sistemas\" / \"Desarrollador de Software\" / \"Revisar el trabajo necesario →\". Again, recolor only the two profession text lines; preserve everything else.",
-          "colorReferenceInput": "marca-entorno-diagnostico-footer-base.png",
-          "previousGeneratedSource": "exec-7a2dceb3-777d-4c29-89b1-0aa31b0f7ad3.png"
-        }
-      ]
-    },
-    {
       "document": "assets/README.md",
       "method": "imagemagick",
       "template": ".brand/assets/brands/jovanny-co/plantilla-vacia-jovanny-co.png",
@@ -566,6 +509,5 @@
         }
       ]
     }
-  ],
-  "archive": []
+  ]
 }

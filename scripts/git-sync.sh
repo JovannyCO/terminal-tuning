@@ -111,7 +111,7 @@ conciliar_submodulos() {
 
 integrar() {
     local rama
-    # Refspec explícito: no depende de remote.<nombre>.fetch, que puede nombrar ramas que ya no existen.
+    # Refspec explícito: independiente de remote.<nombre>.fetch.
     g fetch --quiet --prune --no-recurse-submodules "$REMOTO" "+refs/heads/*:refs/remotes/$REMOTO/*"
     for rama in "$RAMA" production ${BASE[$REPO]:+"${BASE[$REPO]}"}; do
         g rev-parse --verify --quiet "refs/remotes/$REMOTO/$rama" >/dev/null || continue
@@ -160,7 +160,7 @@ cierres_pr() {
         -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){closingIssuesReferences(first:20){nodes{number}}}}}'
 }
 
-# Ediciones por REST: gh pr/issue edit de gh 2.46 consulta Projects (classic), ya retirados.
+# Ediciones por REST (gh api): funcionan igual en cualquier versión de gh.
 asignar() { gh_ api -X POST "repos/$1/issues/$2/assignees" -f "assignees[]=$3" >/dev/null || avisar "No pude asignar #$2 a $3."; }
 
 color_etiqueta() { case $1 in proveedor:*) printf FF8A1F ;; celda:*) printf 1F6FEB ;; modelo:*) printf 8957E5 ;; esfuerzo:*) printf 2DA44E ;; *) printf EDEDED ;; esac; }

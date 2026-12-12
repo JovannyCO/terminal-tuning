@@ -24,7 +24,6 @@ y la inserción del PNG original.
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | IA | [Header](brand/contribuir-terminal-tuning-jovanny-co-header.png) · [Footer](brand/contribuir-terminal-tuning-jovanny-co-footer.png) |
 | [SECURITY.md](../SECURITY.md) | IA | [Header](brand/seguridad-terminal-tuning-jovanny-co-header.png) · [Footer](brand/seguridad-terminal-tuning-jovanny-co-footer.png) |
 | [SETUP-Firebase-Ubuntu-26.md](../SETUP-Firebase-Ubuntu-26.md) | IA | [Header](brand/entorno-firebase-ubuntu-26-jovanny-co-header.png) · [Footer](brand/entorno-firebase-ubuntu-26-jovanny-co-footer.png) |
-| [VALIDACION-Ubuntu-26-WSL2.md](../VALIDACION-Ubuntu-26-WSL2.md) | IA | [Header](brand/diagnostico-ubuntu-26-wsl2-jovanny-co-header.png) · [Footer](brand/diagnostico-ubuntu-26-wsl2-jovanny-co-footer.png) |
 | [promptTMP.md](../promptTMP.md) | IA | [Header](brand/validacion-cloud-shell-jovanny-co-header.png) · [Footer](brand/validacion-cloud-shell-jovanny-co-footer.png) |
 | [docs/USO.md](../docs/USO.md) | ImageMagick | [Header](brand/guia-de-uso-terminal-tuning-jovanny-co-header.png) · [Footer](brand/guia-de-uso-terminal-tuning-jovanny-co-footer.png) |
 | [docs/COMPATIBILIDAD.md](../docs/COMPATIBILIDAD.md) | ImageMagick | [Header](brand/compatibilidad-terminal-tuning-jovanny-co-header.png) · [Footer](brand/compatibilidad-terminal-tuning-jovanny-co-footer.png) |
