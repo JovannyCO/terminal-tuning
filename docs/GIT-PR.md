@@ -64,8 +64,11 @@ En cada repositorio con remoto en github.com y commits frente a su base:
 - **Issue:** el de `--issue` (solo en el repositorio raíz), si no el de
   `tunning.issue`, si no el que cierra el PR abierto, y si no uno nuevo con una
   casilla pendiente.
-- **PR:** `gh pr create --draft` con `Closes #N`, o reutiliza el abierto. Issue y
-  PR se asignan a `tunning.responsible` o, si no está, al dueño del repositorio.
+- **PR:** `gh pr create --draft` con `Closes #N`, o reutiliza el abierto. El issue
+  se asigna a `tunning.responsible` o, si no está, al dueño del repositorio. En
+  `git syncPR`, el PR pide su revisión a esa persona para que lo acepte o lo
+  rechace. GitHub no permite pedírsela al autor del PR, que es quien ejecuta el
+  alias: en ese caso, y en `git syncPRmerge`, el PR se le asigna.
 - **Metadatos:** el PR hereda del issue las etiquetas, el hito y los Projects,
   con sus campos de selección única e iteración. También hereda del issue de
   `tunning.ref` si es del mismo repositorio, y suma `tunning.prLabels`. Si algo
@@ -94,7 +97,7 @@ revisión humana del criterio; que pasen las pruebas no lo cumple.
 | `tunning.test` | Comprobación; admite varios valores (`git config --add`) y se ejecuta con `bash -c` en la raíz del repositorio. Sin valores: `bash scripts/verify.sh`, si existe. |
 | `tunning.prBase` | Base de los PR. |
 | `tunning.issue` | Issue del repositorio (útil en submódulos). |
-| `tunning.responsible` | Responsable de los issues y PR. |
+| `tunning.responsible` | Responsable de los issues y revisor de los PR de `git syncPR`. |
 | `tunning.prLabels` | Etiquetas adicionales del PR; admite varios valores. |
 | `tunning.ref` | `owner/repo#N` de la celda: sufijo del commit y metadatos del PR. |
 

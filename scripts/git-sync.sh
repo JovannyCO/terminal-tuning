@@ -42,7 +42,7 @@ preguntar() {
 }
 
 RAIZ=$(git rev-parse --show-toplevel) || exit 1
-REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN=
+REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN= YO=
 declare -a ORDEN=()
 declare -A SLUG=() BASE=() PR=() INCIDENCIA=()
 
@@ -176,12 +176,13 @@ identidad() {
 
 autenticar_gh() {
     command -v gh >/dev/null || fallar 'Los modos PR necesitan GitHub CLI: sudo apt install gh.'
-    gh_ auth status --hostname github.com >/dev/null 2>&1 && return 0
-    if [[ $INTERACTIVO == true ]]; then
+    if ! gh_ auth status --hostname github.com >/dev/null 2>&1; then
+        [[ $INTERACTIVO == true ]] || fallar 'gh no está autenticado en github.com (gh auth login).'
         printf 'git %s: gh no está autenticado; iniciando gh auth login.\n' "$MODO" >&2
-        gh auth login --hostname github.com && gh_ auth status --hostname github.com >/dev/null 2>&1 && return 0
+        gh auth login --hostname github.com && gh_ auth status --hostname github.com >/dev/null 2>&1 ||
+            fallar 'gh no está autenticado en github.com (gh auth login).'
     fi
-    fallar 'gh no está autenticado en github.com (gh auth login).'
+    YO=$(gh_ api user -q .login) || fallar 'gh no pudo leer tu usuario de GitHub.'
 }
 
 # Antes de confirmar nada: conflictos, rama de cada repo y, en modos PR, su base y repositorio de GitHub.
@@ -208,6 +209,21 @@ cierres_pr() {
 
 # Ediciones por REST (gh api): funcionan igual en cualquier versión de gh.
 asignar() { gh_ api -X POST "repos/$1/issues/$2/assignees" -f "assignees[]=$3" >/dev/null || avisar "No pude asignar #$2 a $3."; }
+
+# En syncPR el responsable revisa el PR (aceptar o rechazar). GitHub no deja pedírselo al
+# autor, es decir, a quien ejecuta el alias: entonces se le asigna. syncPRmerge solo asigna.
+encargar() {
+    if [[ $MODO == syncPR ]]; then
+        if [[ ${3,,} == "${YO,,}" ]]; then
+            avisar "GitHub no permite pedir revisión al autor: PR #$2 asignado a $3."
+        elif gh_ api -X POST "repos/$1/pulls/$2/requested_reviewers" -f "reviewers[]=$3" >/dev/null; then
+            avisar "Revisión del PR #$2 pedida a $3."; return 0
+        else
+            avisar "No pude pedir la revisión del PR #$2 a $3; se le asigna."
+        fi
+    fi
+    asignar "$@"
+}
 
 color_etiqueta() { case $1 in proveedor:*) printf FF8A1F ;; celda:*) printf 1F6FEB ;; modelo:*) printf 8957E5 ;; esfuerzo:*) printf 2DA44E ;; *) printf EDEDED ;; esac; }
 
@@ -277,13 +293,13 @@ publicar_pr() {
     if [[ -z $pr ]]; then
         titulo=$(gh_ issue view "$issue" -R "$slug" --json title -q .title)
         url=$(gh_ pr create -R "$slug" --draft --base "$base" --head "$RAMA" --title "$titulo" --body "Closes #$issue")
-        pr=${url##*/}; asignar "$slug" "$pr" "$responsable"; avisar "PR #$pr en borrador: $url"
+        pr=${url##*/}; avisar "PR #$pr en borrador: $url"; encargar "$slug" "$pr" "$responsable"
     else
         if ! grep -qx -- "$issue" <<< "$cierres"; then
             gh_ api -X PATCH "repos/$slug/pulls/$pr" -f body="$(gh_ pr view "$pr" -R "$slug" --json body -q .body)"$'\n\n'"Closes #$issue" >/dev/null
         fi
-        asignar "$slug" "$pr" "$responsable"
         avisar "PR #$pr actualizado (issue #$issue)."
+        encargar "$slug" "$pr" "$responsable"
     fi
     heredar_metadatos "$slug" "$pr" "$issue"
     ref=$(g config --get tunning.ref) || ref=
