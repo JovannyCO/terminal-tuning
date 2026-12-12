@@ -4,8 +4,8 @@
 set -euo pipefail
 
 AYUDA='Uso: git sync ["mensaje"] [--staged]
-     git syncPR ["mensaje"] [--issue N] [--staged]
-     git syncPRmerge ["mensaje"] [--issue N] [--staged]
+     git syncPR ["mensaje"] [--issue N] [--descripcion TEXTO] [--staged]
+     git syncPRmerge ["mensaje"] [--issue N] [--descripcion TEXTO] [--staged]
      git syncPRlist [--bots]
 De hijos a padres: confirma, integra <remoto>/<rama> y production, comprueba y publica.
 syncPR prepara issue y PR en borrador (con tunning.prAutor, otra cuenta lo crea y el
@@ -14,7 +14,8 @@ casillas pendientes. syncPRlist muestra, con su URL, los PR abiertos de tus
 repositorios y aquellos en los que eres autor, asignado o revisor; los de bots
 (Dependabot…) se cuentan aparte y --bots los muestra. .brand y __X son de solo lectura.
 Comprobaciones: tunning.test (varios valores) o bash scripts/verify.sh.
---staged confirma solo lo preparado y los submódulos que avanzaron.
+--staged confirma solo lo preparado y los submódulos que avanzaron. --descripcion (agentes
+de IA) deja en el PR el resumen de lo que confirmó la ejecución.
 Con terminal pide lo que falta (identidad, rama, remoto, gh auth login); sin ella
 termina sin esperar respuestas. Ver docs/GIT-PR.md.'
 
@@ -23,13 +24,16 @@ if [[ ${1-} == --tunning-mode=* ]]; then MODO=${1#*=}; shift; fi
 fallar() { printf 'git %s: %s\n' "$MODO" "$1" >&2; exit 1; }
 case $MODO in sync|syncPR|syncPRmerge|syncPRlist) ;; *) fallar "Modo desconocido: $MODO." ;; esac
 
-ISSUE= SOLO_PREPARADO=false CON_BOTS=false
+ISSUE= DESCRIPCION= SOLO_PREPARADO=false CON_BOTS=false
 declare -a mensajes=()
 while (($#)); do
     case $1 in
         -h|--help) printf '%s\n' "$AYUDA"; exit 0 ;;
         --staged) SOLO_PREPARADO=true; shift ;;
         --bots) [[ $MODO == syncPRlist ]] || fallar '--bots solo vale en syncPRlist.'; CON_BOTS=true; shift ;;
+        --descripcion)
+            [[ $MODO =~ ^syncPR(merge)?$ && -n ${2-} ]] || fallar '--descripcion necesita texto y un modo PR.'
+            DESCRIPCION=$2; shift 2 ;;
         --issue)
             [[ $MODO != sync && ${2-} =~ ^[1-9][0-9]*$ ]] || fallar '--issue necesita un número y un modo PR.'
             ISSUE=$2; shift 2 ;;
@@ -81,7 +85,7 @@ preguntar() {
 RAIZ=$(git rev-parse --show-toplevel) || exit 1
 REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN= YO= TOKEN_PR=
 declare -a ORDEN=()
-declare -A SLUG=() BASE=() PR=() INCIDENCIA=()
+declare -A SLUG=() BASE=() PR=() INCIDENCIA=() ASUNTO=()
 
 g() { GIT_LITERAL_PATHSPECS=1 git -C "$REPO" -c submodule.recurse=false "$@"; }
 # TOKEN_PR (cuenta de tunning.prAutor) va solo a gh, sin exportarse: no llega a git ni a las comprobaciones.
@@ -138,20 +142,28 @@ repositorio_github() {
 sin_cambios() { [[ -z $(g status --porcelain --untracked-files=all --ignore-submodules=dirty) ]]; }
 limpio() { if [[ $SOLO_PREPARADO == true ]]; then g diff --cached --quiet; else sin_cambios; fi; }
 
+# usuario@equipo 12diciembre04:40: inicio de los commits y de los títulos de PR.
+firma() {
+    local meses=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre) equipo dia mes hora
+    equipo=$(hostname)
+    if [[ ${TUNNING_PROFILE-} == cloudshell || -n ${CLOUD_SHELL-} || -e /google/devshell/bashrc.google ]]; then equipo=CSE; fi
+    read -r dia mes hora < <(date '+%-d %-m %H:%M')
+    printf '%s@%s %s%s%s' "$(id -un)" "$equipo" "$dia" "${meses[mes-1]}" "$hora"
+}
+
 confirmar() {
-    local meses=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
-    local equipo dia mes hora ref ruta; local -a hijos=()
+    local ref ruta asunto; local -a hijos=()
     if [[ $SOLO_PREPARADO == true ]]; then
         while IFS= read -r -d '' ruta; do [[ ! -e $REPO/$ruta/.git ]] || hijos+=("$ruta"); done < <(submodulos "$REPO")
         if ((${#hijos[@]})); then g add -- "${hijos[@]}"; fi
     else g add -A; fi
     if g diff --cached --quiet; then return 0; fi
-    equipo=$(hostname)
-    if [[ ${TUNNING_PROFILE-} == cloudshell || -n ${CLOUD_SHELL-} || -e /google/devshell/bashrc.google ]]; then equipo=CSE; fi
-    read -r dia mes hora < <(date '+%-d %-m %H:%M')
     ref=$(g config --get tunning.ref) || ref=
     [[ $ref =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*$ ]] || ref=
-    g commit --quiet -m "$(id -un)@$equipo $dia${meses[mes-1]}$hora - $1${ref:+ ($ref)}"
+    asunto="$(firma) - $1${ref:+ ($ref)}"
+    g commit --quiet -m "$asunto"
+    # El asunto del cambio de esta ejecución titula el PR y encabeza su descripción.
+    [[ $1 != "$MENSAJE" ]] || ASUNTO[$REPO]=$asunto
     avisar "Confirmado $(g rev-parse --short HEAD): $1"
 }
 
@@ -261,10 +273,10 @@ cierres_pr() {
 asignar() { gh_ api -X POST "repos/$1/issues/$2/assignees" -f "assignees[]=$3" >/dev/null || avisar "No pude asignar #$2 a $3."; }
 
 # En syncPR el responsable revisa el PR (aceptar o rechazar). GitHub no deja pedírselo al
-# autor, es decir, a quien ejecuta el alias: entonces se le asigna. syncPRmerge solo asigna.
+# autor del PR ($4, quien lo creó): entonces se le asigna. syncPRmerge solo asigna.
 encargar() {
     if [[ $MODO == syncPR ]]; then
-        if [[ ${3,,} == "${YO,,}" ]]; then
+        if [[ ${3,,} == "${4,,}" ]]; then
             avisar "GitHub no permite pedir revisión al autor: PR #$2 asignado a $3."
         elif gh_ api -X POST "repos/$1/pulls/$2/requested_reviewers" -f "reviewers[]=$3" >/dev/null; then
             avisar "Revisión del PR #$2 pedida a $3."; return 0
@@ -323,11 +335,12 @@ heredar_metadatos() {
 }
 
 publicar_pr() {
-    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} pr cierres= issue responsable titulo url ref
+    local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} abierto pr= autor= cierres= issue responsable titulo cuerpo adicion= url ref
     [[ -n $slug ]] || { avisar 'Remoto fuera de github.com: sin PR.'; return 0; }
     if [[ $(g rev-list --count "$REMOTO/$base..HEAD") == 0 ]]; then avisar "Sin commits frente a $base: sin PR."; return 0; fi
     responsable=$(g config --get tunning.responsible) || responsable=${slug%%/*}
-    pr=$(gh_ pr list -R "$slug" --head "$RAMA" --base "$base" --state open --json number -q '.[0].number // empty')
+    abierto=$(gh_ pr list -R "$slug" --head "$RAMA" --base "$base" --state open --json number,author -q '.[] | "\(.number) \(.author.login)"')
+    read -r pr autor <<< "$abierto" || :
     if [[ -n $pr ]]; then cierres=$(cierres_pr "$slug" "$pr") || detener "No pude leer los issues que cierra el PR #$pr."; fi
     issue=$(g config --get tunning.issue) || issue=
     if [[ $REPO == "$RAIZ" && -n $ISSUE ]]; then issue=$ISSUE; fi
@@ -341,15 +354,23 @@ publicar_pr() {
         asignar "$slug" "$issue" "$responsable"
     fi
     if [[ -z $pr ]]; then
-        titulo=$(gh_ issue view "$issue" -R "$slug" --json title -q .title)
-        url=$(gh_ pr create -R "$slug" --draft --base "$base" --head "$RAMA" --title "$titulo" --body "Closes #$issue")
-        pr=${url##*/}; avisar "PR #$pr en borrador: $url"; encargar "$slug" "$pr" "$responsable"
+        titulo=${ASUNTO[$REPO]-}
+        if [[ -z $titulo ]]; then
+            titulo=$MENSAJE; [[ $titulo != 'Cambios en la matrix' ]] || titulo=$(gh_ issue view "$issue" -R "$slug" --json title -q .title)
+            titulo="$(firma) - $titulo"
+        fi
+        cuerpo="Closes #$issue"; [[ -z $DESCRIPCION ]] || cuerpo+=$'\n\n### '"$titulo"$'\n\n'"$DESCRIPCION"
+        url=$(gh_ pr create -R "$slug" --draft --base "$base" --head "$RAMA" --title "$titulo" --body "$cuerpo")
+        pr=${url##*/}; avisar "PR #$pr en borrador: $url"; encargar "$slug" "$pr" "$responsable" "$YO"
     else
-        if ! grep -qx -- "$issue" <<< "$cierres"; then
-            gh_ api -X PATCH "repos/$slug/pulls/$pr" -f body="$(gh_ pr view "$pr" -R "$slug" --json body -q .body)"$'\n\n'"Closes #$issue" >/dev/null
+        grep -qx -- "$issue" <<< "$cierres" || adicion+=$'\n\nCloses #'"$issue"
+        # La descripción solo acompaña cambios confirmados en esta ejecución: repetirla no la duplica.
+        if [[ -n $DESCRIPCION && -n ${ASUNTO[$REPO]-} ]]; then adicion+=$'\n\n### '"${ASUNTO[$REPO]}"$'\n\n'"$DESCRIPCION"; fi
+        if [[ -n $adicion ]]; then
+            gh_ api -X PATCH "repos/$slug/pulls/$pr" -f body="$(gh_ pr view "$pr" -R "$slug" --json body -q .body)$adicion" >/dev/null
         fi
         avisar "PR #$pr actualizado (issue #$issue)."
-        encargar "$slug" "$pr" "$responsable"
+        encargar "$slug" "$pr" "$responsable" "$autor"
     fi
     heredar_metadatos "$slug" "$pr" "$issue"
     ref=$(g config --get tunning.ref) || ref=

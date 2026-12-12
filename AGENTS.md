@@ -67,6 +67,10 @@ a su issue cuando proceda. `main` es la principal pública de Terminal Tuning; o
 proyectos pueden usar `production`. No impongas una rama a los submódulos ni
 fusiones PR automáticamente.
 
+Al publicar con `git syncPR` o `git syncPRmerge`, pasa `--descripcion` con un
+resumen breve de lo que cambiaste y verificaste, como responderías en consola y
+sin relleno: queda en el PR como memoria para la persona que lo revisa.
+
 `git sync`, `git syncPR` y `git syncPRmerge` comprueban el resultado local
 antes del push. Para otros proyectos configura sus comprobaciones mediante
 `tunning.test`; no supongas que las comprobaciones de Terminal Tuning validan sus

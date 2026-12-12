@@ -13,7 +13,7 @@ cuarto lista los PR pendientes. Git publica; `gh` gestiona issues, PR y metadato
 | Alias | Qué hace |
 |---|---|
 | `git sync ["mensaje"]` | Confirma, integra, comprueba y publica cada repositorio. |
-| `git syncPR ["mensaje"] [--issue N]` | `git sync`, más issue y PR en borrador con sus metadatos. |
+| `git syncPR ["mensaje"] [--issue N] [--descripcion TEXTO]` | `git sync`, más issue y PR en borrador con sus metadatos. |
 | `git syncPRmerge ["mensaje"] [--issue N]` | `git syncPR`, más la fusión de los PR listos. |
 | `git syncPRlist [--bots]` | Lista, con su URL, los PR abiertos de tus repositorios y aquellos en los que eres autor, asignado o revisor, desde cualquier carpeta. Los de bots (Dependabot…) se cuentan aparte; `--bots` los muestra. |
 
@@ -65,6 +65,13 @@ En cada repositorio con remoto en github.com y commits frente a su base:
 - **Issue:** el de `--issue` (solo en el repositorio raíz), si no el de
   `tunning.issue`, si no el que cierra el PR abierto, y si no uno nuevo con una
   casilla pendiente.
+- **Título:** el asunto del commit de esa ejecución, `usuario@equipo
+  12diciembre06:20 - mensaje`. Sin commit, la misma firma con el mensaje o, si es
+  el predeterminado, con el título del issue.
+- **Descripción:** con `--descripcion`, el PR guarda el resumen de lo que hizo un
+  agente de IA, como memoria para quien revisa. En un PR nuevo va en el cuerpo; en
+  uno existente se añade una sección `### <asunto del commit>` por cada ejecución
+  que confirma cambios. Sin `--descripcion`, el cuerpo es solo `Closes #N`.
 - **PR:** `gh pr create --draft` con `Closes #N`, o reutiliza el abierto. El issue
   se asigna a `tunning.responsible` o, si no está, al dueño del repositorio. En
   `git syncPR`, el PR pide su revisión a esa persona para que lo acepte o lo
