@@ -63,9 +63,14 @@ cambias el instalador. Para comprobar flujos de Git emplea remotos locales tempo
 
 Publica únicamente si forma parte de la petición del usuario. Conserva la rama
 activa, comprueba el árbol y los remotos antes de `git sync`, y asocia los PR
-a su issue cuando proceda. `main` es la principal pública de Terminal Tuning; otros
+a su issue cuando proceda. Crea los issues con su etiqueta (`bug`, `enhancement`,
+`documentation`): el PR la hereda. `main` es la principal pública de Terminal Tuning; otros
 proyectos pueden usar `production`. No impongas una rama a los submódulos ni
 fusiones PR automáticamente.
+
+Al publicar con `git syncPR` o `git syncPRmerge`, pasa `--descripcion` con un
+resumen breve de lo que cambiaste y verificaste, como responderías en consola y
+sin relleno: queda en el PR como memoria para la persona que lo revisa.
 
 `git sync`, `git syncPR` y `git syncPRmerge` comprueban el resultado local
 antes del push. Para otros proyectos configura sus comprobaciones mediante

@@ -13,7 +13,7 @@ cuarto lista los PR pendientes. Git publica; `gh` gestiona issues, PR y metadato
 | Alias | Qué hace |
 |---|---|
 | `git sync ["mensaje"]` | Confirma, integra, comprueba y publica cada repositorio. |
-| `git syncPR ["mensaje"] [--issue N]` | `git sync`, más issue y PR en borrador con sus metadatos. |
+| `git syncPR ["mensaje"] [--issue N] [--descripcion TEXTO]` | `git sync`, más issue y PR listo para revisión, con sus metadatos. |
 | `git syncPRmerge ["mensaje"] [--issue N]` | `git syncPR`, más la fusión de los PR listos. |
 | `git syncPRlist [--bots]` | Lista, con su URL, los PR abiertos de tus repositorios y aquellos en los que eres autor, asignado o revisor, desde cualquier carpeta. Los de bots (Dependabot…) se cuentan aparte; `--bots` los muestra. |
 
@@ -65,11 +65,21 @@ En cada repositorio con remoto en github.com y commits frente a su base:
 - **Issue:** el de `--issue` (solo en el repositorio raíz), si no el de
   `tunning.issue`, si no el que cierra el PR abierto, y si no uno nuevo con una
   casilla pendiente.
-- **PR:** `gh pr create --draft` con `Closes #N`, o reutiliza el abierto. El issue
-  se asigna a `tunning.responsible` o, si no está, al dueño del repositorio. En
-  `git syncPR`, el PR pide su revisión a esa persona para que lo acepte o lo
-  rechace. GitHub no permite pedírsela al autor del PR, que es quien ejecuta el
-  alias: en ese caso, y en `git syncPRmerge`, el PR se le asigna.
+- **Título:** el asunto del commit de esa ejecución, `usuario@equipo
+  12diciembre06:20 - mensaje`. Sin commit, la misma firma con el mensaje o, si es
+  el predeterminado, con el título del issue.
+- **Descripción:** con `--descripcion`, el PR guarda el resumen de lo que hizo un
+  agente de IA, como memoria para quien revisa. En un PR nuevo va en el cuerpo; en
+  uno existente se añade una sección `### <asunto del commit>` por cada ejecución
+  que confirma cambios. Sin `--descripcion`, el cuerpo es solo `Closes #N`.
+- **PR:** `gh pr create` con `Closes #N`, o reutiliza el abierto. El issue se
+  asigna a `tunning.responsible` o, si no está, al dueño del repositorio.
+  `git syncPR` deja el PR listo para revisión (también marca listo uno en
+  borrador) y solo le pide la revisión a esa persona, para que apruebe, rechace o
+  pida cambios: nunca le asigna el PR. GitHub no permite pedírsela al autor del
+  PR, que es la cuenta que lo crea; el alias lo avisa y la salida es una
+  [cuenta de los PR](#cuenta-de-los-pr). `git syncPRmerge` crea el PR en borrador
+  y se lo asigna.
 - **Metadatos:** el PR hereda del issue las etiquetas, el hito y los Projects,
   con sus campos de selección única e iteración. También hereda del issue de
   `tunning.ref` si es del mismo repositorio, y suma `tunning.prLabels`. Si algo
@@ -80,8 +90,8 @@ En cada repositorio con remoto en github.com y commits frente a su base:
 
 El autor de un PR es la cuenta de `gh` que lo crea, y GitHub no deja que el autor
 revise su propio PR. Con `tunning.prAutor`, `git syncPR` crea y actualiza el issue
-y el PR con otra cuenta tuya, y tú quedas solo como revisor: puedes aprobar o
-rechazar. Los commits siguen siendo tuyos, con tu identidad y tu firma. El token
+y el PR con otra cuenta tuya, y tú quedas solo como revisor: puedes aprobar,
+rechazar o pedir cambios. Los commits siguen siendo tuyos, con tu identidad y tu firma. El token
 de esa cuenta solo llega a `gh`: no lo reciben git ni las comprobaciones.
 `git syncPRmerge` usa tu cuenta activa.
 
@@ -106,8 +116,9 @@ vuelve a tu cuenta activa); sin terminal, se detiene con el motivo.
 `git syncPRmerge` fusiona de hijos a padres con
 `gh pr merge --merge --match-head-commit <SHA>`, solo si:
 
-- el PR no es borrador: el responsable lo marca listo tras revisarlo, con
-  `gh pr ready` o respondiendo `s` cuando el alias lo pregunta;
+- el PR no es borrador: `git syncPR` lo deja listo; el que crea
+  `git syncPRmerge` nace en borrador y se marca listo con `gh pr ready` o
+  respondiendo `s` cuando el alias lo pregunta;
 - ni el issue ni los demás issues abiertos que cierra el PR tienen casillas
   `- [ ]` pendientes; si las tienen, el alias las muestra;
 - las comprobaciones pasaron en esa misma ejecución, sobre ese SHA.

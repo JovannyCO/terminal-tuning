@@ -64,7 +64,7 @@ devup -y
 `git sync` confirma, integra, comprueba en local y publica la rama de trabajo de cada repositorio. `devup -l` actualiza las CLI contempladas; `devup -y` incluye la actualización del sistema. Revisa la [guía de Git sync](docs/USO.md#git-sync) y la [guía de devup](docs/USO.md#devup) antes del primer uso.
 
 Para revisar cambios individuales, `git syncPR "mensaje"` publica y prepara con
-`gh` un PR en borrador enlazado a su issue, con sus metadatos y la revisión del responsable; `git syncPRmerge`
+`gh` un PR listo para revisión, enlazado a su issue, con sus metadatos y la revisión del responsable; `git syncPRmerge`
 fusiona, de hijos a padres, los PR listos cuyo issue no tenga casillas pendientes.
 `git syncPRlist` lista, con su URL, los PR abiertos de todos tus repositorios.
 Consulta la [guía de PR](docs/GIT-PR.md). Los alias que publican conservan la
@@ -89,7 +89,7 @@ Sí. Descubre los submódulos recursivamente, valida el árbol y publica primero
 
 ### ¿Git sync abre o fusiona pull requests?
 
-`git sync` publica las ramas de trabajo. `git syncPR` prepara issues y PR en borrador tras pasar las pruebas locales. `git syncPRmerge` fusiona los PR que el responsable marcó listos y cuyo issue no tiene casillas pendientes: [guía de PR](docs/GIT-PR.md).
+`git sync` publica las ramas de trabajo. `git syncPR` prepara issues y PR listos para revisión tras pasar las pruebas locales. `git syncPRmerge` fusiona los PR que el responsable marcó listos y cuyo issue no tiene casillas pendientes: [guía de PR](docs/GIT-PR.md).
 
 ### ¿Cómo puedo comprobar el proyecto antes de instalarlo?
 
