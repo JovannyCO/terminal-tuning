@@ -6,8 +6,9 @@ AYUDA='Uso: git sync ["mensaje"] [--staged]
      git syncPR ["mensaje"] [--issue N] [--staged]
      git syncPRmerge ["mensaje"] [--issue N] [--staged]
 De hijos a padres: confirma, integra <remoto>/<rama> y production, comprueba y publica.
-syncPR prepara issue y PR en borrador; syncPRmerge además fusiona los PR listos
-cuyo issue no tenga casillas pendientes. .brand y __X son de solo lectura.
+syncPR prepara issue y PR en borrador (con tunning.prAutor, otra cuenta lo crea y el
+responsable lo revisa); syncPRmerge además fusiona los PR listos cuyo issue no tenga
+casillas pendientes. .brand y __X son de solo lectura.
 Comprobaciones: tunning.test (varios valores) o bash scripts/verify.sh.
 --staged confirma solo lo preparado y los submódulos que avanzaron.
 Con terminal pide lo que falta (identidad, rama, remoto, gh auth login); sin ella
@@ -42,12 +43,13 @@ preguntar() {
 }
 
 RAIZ=$(git rev-parse --show-toplevel) || exit 1
-REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN= YO=
+REPO=$RAIZ RAMA= REMOTO= PUBLICAR_EN= YO= TOKEN_PR=
 declare -a ORDEN=()
 declare -A SLUG=() BASE=() PR=() INCIDENCIA=()
 
 g() { GIT_LITERAL_PATHSPECS=1 git -C "$REPO" -c submodule.recurse=false "$@"; }
-gh_() { GH_PROMPT_DISABLED=1 gh "$@"; }
+# TOKEN_PR (cuenta de tunning.prAutor) va solo a gh, sin exportarse: no llega a git ni a las comprobaciones.
+gh_() { if [[ -n $TOKEN_PR ]]; then GH_TOKEN=$TOKEN_PR GH_PROMPT_DISABLED=1 gh "$@"; else GH_PROMPT_DISABLED=1 gh "$@"; fi; }
 rotulo() { if [[ $1 == "$RAIZ" ]]; then printf .; else printf '%s' "${1#"$RAIZ"/}"; fi; }
 avisar() { printf '=> [%s] %s\n' "$(rotulo "$REPO")" "$1"; }
 detener() { fallar "[$(rotulo "$REPO")] $1"; }
@@ -175,6 +177,7 @@ identidad() {
 }
 
 autenticar_gh() {
+    local autor
     command -v gh >/dev/null || fallar 'Los modos PR necesitan GitHub CLI: sudo apt install gh.'
     if ! gh_ auth status --hostname github.com >/dev/null 2>&1; then
         [[ $INTERACTIVO == true ]] || fallar 'gh no está autenticado en github.com (gh auth login).'
@@ -183,6 +186,17 @@ autenticar_gh() {
             fallar 'gh no está autenticado en github.com (gh auth login).'
     fi
     YO=$(gh_ api user -q .login) || fallar 'gh no pudo leer tu usuario de GitHub.'
+    # syncPR con tunning.prAutor: esa cuenta crea issue y PR, y el responsable los revisa.
+    autor=$(git -C "$RAIZ" config --get tunning.prAutor) || autor=
+    [[ $MODO == syncPR && -n $autor && ${autor,,} != "${YO,,}" ]] || return 0
+    if ! TOKEN_PR=$(gh auth token --hostname github.com --user "$autor" 2>/dev/null); then
+        [[ $INTERACTIVO == true ]] || fallar "La cuenta $autor (tunning.prAutor) no tiene sesión en gh: gh auth login y gh auth switch --user $YO."
+        printf 'git %s: inicia sesión en gh como %s, autor de los PR.\n' "$MODO" "$autor" >&2
+        gh auth login --hostname github.com && gh auth switch --hostname github.com --user "$YO" >/dev/null &&
+            TOKEN_PR=$(gh auth token --hostname github.com --user "$autor" 2>/dev/null) ||
+            fallar "No hay sesión de gh para $autor (tunning.prAutor)."
+    fi
+    YO=$(gh_ api user -q .login) && [[ ${YO,,} == "${autor,,}" ]] || fallar "La sesión guardada no es de $autor (tunning.prAutor)."
 }
 
 # Antes de confirmar nada: conflictos, rama de cada repo y, en modos PR, su base y repositorio de GitHub.

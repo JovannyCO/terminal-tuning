@@ -92,7 +92,9 @@ inicializados, de hijos a padres. Si algo falla, se detiene en ese repositorio
 sin publicar sus padres y conserva el trabajo. Repetirlo sin cambios no crea
 commits. Con terminal pide lo que falta (identidad, rama, remoto, `gh auth login`);
 sin terminal se detiene con el motivo, sin quedar esperando. El contrato completo
-y la configuración están en la [guía de PR](GIT-PR.md#con-y-sin-terminal).
+y la configuración están en la [guía de PR](GIT-PR.md#con-y-sin-terminal). Para
+que `git syncPR` te pida la revisión en lugar de crear el PR a tu nombre,
+configura una [cuenta de los PR](GIT-PR.md#cuenta-de-los-pr).
 
 `.brand` y los repositorios `__X` (no los kits `___X`) son de solo lectura: el
 alias no los recorre ni modifica y el padre registra su SHA tal como esté.
