@@ -160,6 +160,9 @@ cierres_pr() {
         -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){closingIssuesReferences(first:20){nodes{number}}}}}'
 }
 
+# Ediciones por REST: gh pr/issue edit de gh 2.46 consulta Projects (classic), ya retirados.
+asignar() { gh_ api -X POST "repos/$1/issues/$2/assignees" -f "assignees[]=$3" >/dev/null || avisar "No pude asignar #$2 a $3."; }
+
 color_etiqueta() { case $1 in proveedor:*) printf FF8A1F ;; celda:*) printf 1F6FEB ;; modelo:*) printf 8957E5 ;; esfuerzo:*) printf 2DA44E ;; *) printf EDEDED ;; esac; }
 
 # El PR hereda del issue etiquetas, hito y Projects (con sus campos de selección e iteración). Nunca detiene.
@@ -167,31 +170,31 @@ heredar_metadatos() {
     local slug=$1 pr=$2 issue=$3 datos tipo a b c d pr_id= hito= etiqueta proyecto item campo clase valor
     local -a argumentos=() proyectos=() campos=() fallos=()
     datos=$(gh_ api graphql -f o="${slug%%/*}" -f r="${slug#*/}" -F i="$issue" -F p="$pr" -f query='query($o:String!,$r:String!,$i:Int!,$p:Int!){repository(owner:$o,name:$r){
-        issue(number:$i){labels(first:100){nodes{name}} milestone{title}
+        issue(number:$i){labels(first:100){nodes{name}} milestone{number}
           projectItems(first:20){nodes{project{id closed} fieldValues(first:50){nodes{
             ... on ProjectV2ItemFieldSingleSelectValue{optionId field{... on ProjectV2FieldCommon{id}}}
             ... on ProjectV2ItemFieldIterationValue{iterationId field{... on ProjectV2FieldCommon{id}}}}}}}}
-        pullRequest(number:$p){id milestone{title}}}}' -q '.data.repository as $r
+        pullRequest(number:$p){id milestone{number}}}}' -q '.data.repository as $r
         | ("PR\t" + $r.pullRequest.id),
           ($r.issue.labels.nodes[] | "ETIQUETA\t" + .name),
-          (if $r.issue.milestone and ($r.pullRequest.milestone | not) then "HITO\t" + $r.issue.milestone.title else empty end),
+          (if $r.issue.milestone and ($r.pullRequest.milestone | not) then "HITO\t" + ($r.issue.milestone.number | tostring) else empty end),
           ($r.issue.projectItems.nodes[] | select(.project.closed | not) | .project.id as $p | ("PROYECTO\t" + $p),
             (.fieldValues.nodes[] | select(.field.id) | "CAMPO\t" + $p + "\t" + .field.id + "\t"
               + (if .optionId then "singleSelectOptionId\t" + .optionId else "iterationId\t" + .iterationId end)))') ||
         { avisar "No pude leer los metadatos del issue #$issue (gh auth status)."; return 0; }
     while IFS=$'\t' read -r tipo a b c d; do
         case $tipo in
-            PR) pr_id=$a ;; ETIQUETA) argumentos+=(--add-label "$a") ;; HITO) hito=$a ;;
+            PR) pr_id=$a ;; ETIQUETA) argumentos+=(-f "labels[]=$a") ;; HITO) hito=$a ;;
             PROYECTO) proyectos+=("$a") ;; CAMPO) campos+=("$a"$'\t'"$b"$'\t'"$c"$'\t'"$d") ;;
         esac
     done <<< "$datos"
     while IFS= read -r etiqueta; do
         [[ -n $etiqueta ]] || continue
         gh_ label create "$etiqueta" -R "$slug" --color "$(color_etiqueta "$etiqueta")" >/dev/null 2>&1 || :
-        argumentos+=(--add-label "$etiqueta")
+        argumentos+=(-f "labels[]=$etiqueta")
     done < <(g config --get-all tunning.prLabels || true)
-    [[ -z $hito ]] || argumentos+=(--milestone "$hito")
-    if ((${#argumentos[@]})); then gh_ pr edit "$pr" -R "$slug" "${argumentos[@]}" >/dev/null || fallos+=('etiquetas/hito'); fi
+    if ((${#argumentos[@]})); then gh_ api -X POST "repos/$slug/issues/$pr/labels" "${argumentos[@]}" >/dev/null || fallos+=(etiquetas); fi
+    if [[ -n $hito ]]; then gh_ api -X PATCH "repos/$slug/issues/$pr" -F "milestone=$hito" >/dev/null || fallos+=(hito); fi
     for proyecto in "${proyectos[@]}"; do
         item=$(gh_ api graphql -f p="$proyecto" -f c="$pr_id" -q .data.addProjectV2ItemById.item.id \
             -f query='mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id}}}') || { fallos+=(Project); continue; }
@@ -222,17 +225,17 @@ publicar_pr() {
             --body $'## Criterios de aceptación\n\n- [ ] Cambios de `'"$RAMA"$'` revisados y aceptados.\n')
         issue=${url##*/}; avisar "Issue #$issue creado: $url"
     else
-        gh_ issue edit "$issue" -R "$slug" --add-assignee "$responsable" >/dev/null || avisar "No pude asignar el issue #$issue a $responsable."
+        asignar "$slug" "$issue" "$responsable"
     fi
     if [[ -z $pr ]]; then
         titulo=$(gh_ issue view "$issue" -R "$slug" --json title -q .title)
-        url=$(gh_ pr create -R "$slug" --draft --base "$base" --head "$RAMA" --title "$titulo" --body "Closes #$issue" --assignee "$responsable")
-        pr=${url##*/}; avisar "PR #$pr en borrador: $url"
+        url=$(gh_ pr create -R "$slug" --draft --base "$base" --head "$RAMA" --title "$titulo" --body "Closes #$issue")
+        pr=${url##*/}; asignar "$slug" "$pr" "$responsable"; avisar "PR #$pr en borrador: $url"
     else
         if ! cierres_pr "$slug" "$pr" | grep -x -- "$issue" >/dev/null; then
-            gh_ pr edit "$pr" -R "$slug" --body "$(gh_ pr view "$pr" -R "$slug" --json body -q .body)"$'\n\n'"Closes #$issue" >/dev/null
+            gh_ api -X PATCH "repos/$slug/pulls/$pr" -f body="$(gh_ pr view "$pr" -R "$slug" --json body -q .body)"$'\n\n'"Closes #$issue" >/dev/null
         fi
-        gh_ pr edit "$pr" -R "$slug" --add-assignee "$responsable" >/dev/null || avisar "No pude asignar el PR #$pr a $responsable."
+        asignar "$slug" "$pr" "$responsable"
         avisar "PR #$pr actualizado (issue #$issue)."
     fi
     heredar_metadatos "$slug" "$pr" "$issue"
