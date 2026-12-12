@@ -43,11 +43,6 @@
       "keyColor": "38;2;0;137;123"
     },
     {
-      "type": "terminal",
-      "key": "Terminal",
-      "keyColor": "38;2;0;137;123"
-    },
-    {
       "type": "separator",
       "string": "─"
     },
