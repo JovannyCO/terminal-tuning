@@ -66,6 +66,7 @@ else
     ICONOS_EZA='always'
 fi
 
+# shellcheck disable=SC2139  # Los íconos se fijan al definir el alias: el perfil no cambia en la sesión.
 if [[ ${TUNNING_EXTRAS:-false} == true ]] && command -v eza &>/dev/null; then
     alias ls="eza --icons=$ICONOS_EZA --group-directories-first --color=auto"
     alias ll="eza -la --icons=$ICONOS_EZA --group-directories-first --color=auto --git --header"
@@ -106,7 +107,7 @@ alias v='vim'
 alias c='code .'
 
 # ── Funciones útiles ─────────────────────────────────────────────────────
-crear_y_entrar() { mkdir -p "$1" && cd "$1"; }
+crear_y_entrar() { mkdir -p "$1" && cd "$1" || return; }
 extraer() {
     case "$1" in
         *.tar.bz2) tar xjf "$1" ;;

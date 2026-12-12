@@ -44,14 +44,17 @@ Si se invocan dentro de uno de esos repositorios, deben negarse a modificarlo.
 ## Verificar los cambios
 
 ```bash
-bash scripts/verify.sh
+bash scripts/verify.sh --completo
 revision_tunning=$(mktemp -d /tmp/tunning-revision.XXXXXX)
 bash setup.sh --no-packages --target-dir "$revision_tunning" --dry-run
 bash setup.sh --no-packages --target-dir "$revision_tunning"
 ```
 
 Ejecuta y corrige las comprobaciones en local antes de publicar. El verificador
-comprueba sintaxis Bash/JSON, enlaces locales y cabeceras y dimensiones PNG.
+comprueba sintaxis Bash/JSON/TOML, enlaces locales, cabeceras y dimensiones PNG y,
+si está instalado, `shellcheck`; `--completo` ejecuta las pruebas de `tests/`.
+Si cambias el diseño del prompt a propósito, actualiza su huella en
+`tests/prueba-prompt.sh`.
 Terminal Tuning mantiene las comprobaciones en la terminal, sin configuración `.github`
 ni publicación de estados de pruebas o
 criterios en GitHub.

@@ -32,7 +32,7 @@ conserva mis preferencias, configuración, autenticación y claves existentes.
    `bash setup-cloudshell.sh --no-packages --target-dir RUTA_TEMPORAL`.
    Verifica que hay un solo bloque gestionado y que la inicialización de Google
    aparece antes de Terminal Tuning; no alteres `/google/devshell`.
-3. Ejecuta `bash scripts/verify.sh`. Si falta una dependencia, identifica
+3. Ejecuta `bash scripts/verify.sh --completo`. Si falta una dependencia, identifica
    e instala únicamente la necesaria. Si hay un fallo, resuélvelo antes de
    instalar en mi usuario y registra el cambio; no eludas la comprobación de
    hashes o firmas.

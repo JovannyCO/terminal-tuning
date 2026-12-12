@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Comprobaciones estáticas locales; no instala herramientas ni usa la red.
+# Comprobaciones locales; no instala herramientas ni usa la red.
+# --completo ejecuta además las pruebas de tests/ (temporales locales y GitHub simulado).
 set -euo pipefail
 RAIZ=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+case ${1-} in '') completo=false ;; --completo) completo=true ;; *) printf 'Uso: bash scripts/verify.sh [--completo]\n' >&2; exit 2 ;; esac
 temporal=$(mktemp -d /tmp/tunning-verify.XXXXXX)
 trap 'rm -rf -- "$temporal"' EXIT
 sintaxis=0 enlaces=0 imagenes=0
+declare -a scripts_bash=()
 
 fallar() { printf '%s\n' "$*" >&2; exit 1; }
 prosa() {
@@ -73,7 +76,7 @@ comprobar_enlaces() {
 }
 while IFS= read -r -d '' archivo; do
     case $archivo in
-        *.sh) bash -n "$archivo"; sintaxis=$((sintaxis+1));;
+        *.sh) bash -n "$archivo"; scripts_bash+=("$archivo"); sintaxis=$((sintaxis+1));;
         *.json) python3 -m json.tool -- "$archivo" >/dev/null || fallar "${archivo#"$RAIZ/"}: JSON inválido"; sintaxis=$((sintaxis+1));;
         *.toml) python3 -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$archivo" || fallar "${archivo#"$RAIZ/"}: TOML inválido"; sintaxis=$((sintaxis+1));;
         *.jsonc)
@@ -92,3 +95,13 @@ while IFS= read -r -d '' archivo; do
 # El submódulo privado de referencias de marca se comprueba en su repositorio.
 done < <(find "$RAIZ" -type d \( -name .git -o -name .brand -o -name .agents -o -name .codex -o -name .aws -o -name node_modules \) -prune -o -type f -print0)
 printf 'Sintaxis Bash/JSON/TOML: %s archivos; enlaces locales: %s; imágenes PNG: %s. OK\n' "$sintaxis" "$enlaces" "$imagenes"
+# Análisis opcional con shellcheck: avisos y errores, no notas de estilo.
+if command -v shellcheck >/dev/null; then
+    shellcheck -s bash -S warning "${scripts_bash[@]}" || fallar 'shellcheck encontró avisos.'
+    printf 'shellcheck: %s scripts. OK\n' "${#scripts_bash[@]}"
+else
+    printf 'shellcheck no está instalado (sudo apt install shellcheck): omitido.\n'
+fi
+if [[ $completo == true ]]; then
+    for prueba in "$RAIZ"/tests/prueba-*.sh; do bash "$prueba" || fallar "Falló ${prueba#"$RAIZ/"}."; done
+fi

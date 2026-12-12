@@ -1,5 +1,6 @@
 # Prompt Material MD3 de la terminal WSL2 de referencia.
 # Se carga solo en sesiones Bash interactivas.
+# shellcheck disable=SC2155  # Los colores salen de printf: no hay estado de salida que perder.
 
 __estado_git_md3() {
     local rama
