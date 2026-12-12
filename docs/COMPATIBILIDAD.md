@@ -11,9 +11,9 @@ apariencia de cada emulador y editor también depende de su interfaz.
 
 | Entorno | Se automatiza | Paso del usuario | Estado de validación |
 |---|---|---|---|
-| Ubuntu 26.04 sobre WSL2 | Prompt Bash, atajos, comandos, preferencias y respaldos | Fuente y perfil en Windows Terminal; configuración de WSL | Instalación en el equipo de referencia y pruebas aisladas; distribución nueva pendiente |
+| Ubuntu 26.04 sobre WSL2 | Prompt Bash, atajos, comandos y preferencias | Fuente y perfil en Windows Terminal; configuración de WSL | Instalación en el equipo de referencia y pruebas aisladas; distribución nueva pendiente |
 | Ubuntu 26.04 | Los mismos componentes; extras opcionales desde APT | Elegir fuente y colores en el emulador | Pruebas del instalador; revisión visual del emulador pendiente |
-| Debian 13 (Linux de ChromeOS) | Prompt Bash sin iconos Nerd Font, comandos, preferencias y respaldos; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)): prompt sin glifos, recarga de `.bashrc` y fastfetch |
+| Debian 13 (Linux de ChromeOS) | Prompt Bash sin iconos Nerd Font, comandos y preferencias; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)): prompt sin glifos, recarga de `.bashrc` y fastfetch |
 | Google Cloud Shell x86_64 | Inicialización de Google, Starship y extras en HOME, variante sin Nerd Font, Bash de respaldo | Tema/fuente disponibles en la interfaz; validación con promptTMP | Fixtures locales y verificación de archivos oficiales; sesión real pendiente |
 | Otros sistemas o arquitecturas | Sin soporte declarado | Adaptar y probar antes de instalar | El instalador rechaza sistemas fuera de alcance; los extras Cloud requieren x86_64 |
 

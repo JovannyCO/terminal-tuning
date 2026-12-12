@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala configuraciones con respaldo; --target-dir permite preparar otro destino.
+# Instala configuraciones; --target-dir permite preparar otro destino.
 set -Eeuo pipefail
 
 DIRECTORIO_REPOSITORIO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -7,7 +7,6 @@ DIRECTORIO_REPOSITORIO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 MARCADOR_INICIO='# === TUNNING TERMINAL SETUP - MATERIAL MD3 ==='
 MARCADOR_FIN='## FIN TUNNING TERMINAL SETUP ##'
 directorio_preparacion=''
-directorio_respaldo=''
 restauracion_habilitada=false
 declare -a rutas_destino=() archivos_origen=() permisos=() archivos_modificados=()
 
@@ -34,23 +33,26 @@ escribir_archivo_atomico() {
     fi
 }
 
+# Si falla una escritura, devuelve los archivos ya escritos a su versión anterior,
+# guardada solo durante la ejecución en el directorio temporal.
 restaurar_archivos() {
-    local indice ruta_destino archivo_respaldado restauracion_fallida=false
+    local indice ruta_destino archivo_anterior restauracion_fallida=false
     for ((indice=${#archivos_modificados[@]} - 1; indice >= 0; indice--)); do
         ruta_destino=${archivos_modificados[indice]}
-        archivo_respaldado="$directorio_respaldo/${ruta_destino#"$directorio_destino"/}"
-        if [[ -L $archivo_respaldado ]]; then
-            rm -f -- "$ruta_destino" && cp -a --no-dereference -- "$archivo_respaldado" "$ruta_destino" || restauracion_fallida=true
-        elif [[ -e $archivo_respaldado ]]; then
-            escribir_archivo_atomico "$ruta_destino" "$archivo_respaldado" "$(stat -c '%a' -- "$archivo_respaldado")" || restauracion_fallida=true
+        archivo_anterior="$directorio_preparacion/anteriores/${ruta_destino#"$directorio_destino"/}"
+        if [[ -L $archivo_anterior ]]; then
+            rm -f -- "$ruta_destino" && cp -a --no-dereference -- "$archivo_anterior" "$ruta_destino" || restauracion_fallida=true
+        elif [[ -e $archivo_anterior ]]; then
+            escribir_archivo_atomico "$ruta_destino" "$archivo_anterior" "$(stat -c '%a' -- "$archivo_anterior")" || restauracion_fallida=true
         else
             rm -f -- "$ruta_destino" || restauracion_fallida=true
         fi
     done
     if [[ $restauracion_fallida == true ]]; then
-        printf 'Error: la restauración está incompleta; revisa el respaldo: %s\n' "$directorio_respaldo" >&2
+        printf 'Error: la restauración está incompleta; las versiones anteriores quedan en %s\n' "$directorio_preparacion/anteriores" >&2
+        directorio_preparacion=''
     else
-        printf 'Se restauraron los archivos modificados. Respaldo: %s\n' "$directorio_respaldo" >&2
+        printf 'Se restauraron los archivos modificados.\n' >&2
     fi
 }
 
@@ -264,30 +266,19 @@ agregar_archivo_al_plan() {
 }
 
 aplicar_cambios() {
-    local indice ruta_destino ruta_relativa existia separador=''
-    directorio_respaldo="$directorio_destino/.local/state/tunning/backups/$(date '+%Y%m%d-%H%M%S-%N')-$$"
-    mkdir -m 700 -p -- "$directorio_respaldo"
-    printf '[\n' > "$directorio_respaldo/manifest.json"
+    local indice ruta_destino archivo_anterior
     for ruta_destino in "${rutas_destino[@]}"; do
-        ruta_relativa=${ruta_destino#"$directorio_destino"/}
-        existia=false
-        if [[ -e $ruta_destino || -L $ruta_destino ]]; then
-            existia=true
-            mkdir -p -- "$(dirname -- "$directorio_respaldo/$ruta_relativa")"
-            cp -a --no-dereference -- "$ruta_destino" "$directorio_respaldo/$ruta_relativa"
-        fi
-        # Las rutas relativas del plan son constantes del instalador.
-        printf '%s  {"path": "%s", "existed": %s}' "$separador" "$ruta_relativa" "$existia" >> "$directorio_respaldo/manifest.json"
-        separador=$',\n'
+        [[ -e $ruta_destino || -L $ruta_destino ]] || continue
+        archivo_anterior="$directorio_preparacion/anteriores/${ruta_destino#"$directorio_destino"/}"
+        mkdir -p -- "$(dirname -- "$archivo_anterior")"
+        cp -a --no-dereference -- "$ruta_destino" "$archivo_anterior"
     done
-    printf '\n]\n' >> "$directorio_respaldo/manifest.json"
     restauracion_habilitada=true
     for ((indice=0; indice<${#rutas_destino[@]}; indice++)); do
         escribir_archivo_atomico "${rutas_destino[indice]}" "${archivos_origen[indice]}" "${permisos[indice]}"
         archivos_modificados+=("${rutas_destino[indice]}")
     done
     restauracion_habilitada=false
-    printf 'Respaldo: %s\n' "$directorio_respaldo"
 }
 
 detectar_perfil

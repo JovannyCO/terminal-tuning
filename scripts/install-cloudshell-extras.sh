@@ -46,14 +46,8 @@ preparar_binario fastfetch 2.69.0 \
 # Descargar, verificar y probar todos antes de escribir en el usuario.
 if (( ${#herramientas_pendientes[@]} )); then
     mkdir -p "$HOME/.local/bin"
-    directorio_respaldo="$HOME/.local/state/tunning/backups/$(date +%Y%m%d-%H%M%S-%N)/extras"
     for herramienta in "${herramientas_pendientes[@]}"; do
         ruta_destino="$HOME/.local/bin/$herramienta"
-        if [[ -e $ruta_destino || -L $ruta_destino ]]; then
-            mkdir -p "$directorio_respaldo"
-            cp -a -- "$ruta_destino" "$directorio_respaldo/$herramienta"
-            printf 'Respaldo: %s\n' "$directorio_respaldo/$herramienta"
-        fi
         archivo_temporal=$(mktemp "$HOME/.local/bin/.tunning-XXXXXX")
         install -m 755 "$directorio_descarga/$herramienta.bin" "$archivo_temporal"
         mv -f -- "$archivo_temporal" "$ruta_destino"

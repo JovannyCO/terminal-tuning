@@ -32,7 +32,7 @@ Si se invocan dentro de uno de esos repositorios, deben negarse a modificarlo.
   llaman a esa implementación. Los cuatro alias son `scripts/git-sync.sh`, que
   delega en git y gh. Cambiar el checkout requiere reinstalar las copias.
 - Conserva identidad, autenticación, firmas, preferencias, zona horaria y los
-  bloques ajenos de Bash. Usa el instalador y sus respaldos; no reemplaces
+  bloques ajenos de Bash. Usa el instalador; no reemplaces
   archivos completos con ejemplos. No guardes secretos en este repositorio.
 - `--profile` con otro entorno sirve únicamente para fixtures con
   `--target-dir` y `--no-packages`. No falsees la detección en una instalación real.

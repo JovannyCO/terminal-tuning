@@ -80,7 +80,7 @@ desde la raíz, con ImageMagick y las fuentes indicadas ya disponibles:
 ```bash
 bash scripts/render-doc-brand.sh \
   'Instala y conserva tu terminal' \
-  'Prompt, Git sync y devup, con preferencias y respaldos.' \
+  'Prompt, Git sync y devup, conservando tus preferencias.' \
   'Ir a la instalación →' \
   assets/brand/guia-de-uso-terminal-tuning-jovanny-co-header-v2.png
 ```
