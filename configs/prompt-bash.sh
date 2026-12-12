@@ -41,6 +41,7 @@ __construir_indicador() {
 
     local restaurar_color=$(__secuencia_color 0) negrita=$(__secuencia_color 1) tenue=$(__secuencia_color 2)
     local texto_naranja=$(__color_texto 255 109   0) fondo_naranja=$(__color_fondo 255 109   0)
+    local texto_gris_oscuro=$(__color_texto  43  41  48)
     local texto_verde_azulado=$(__color_texto   0 137 123) fondo_verde_azulado=$(__color_fondo   0 137 123)
     local texto_relleno=$(__color_texto  73  69  79) texto_oscuro=$(__color_texto  28  27  31)
     local texto_terciario=$(__color_texto 2 188 249) fondo_terciario=$(__color_fondo 2 188 249) texto_blanco=$(__color_texto 255 255 255)
@@ -53,13 +54,14 @@ __construir_indicador() {
 
     local usuario=${USER} equipo=${TUNNING_EQUIPO:-${HOSTNAME%%.*}} directorio="${PWD/#$HOME/\~}"
     local entorno_chroot="${debian_chroot:+($debian_chroot) }"
-    local etiqueta_directorio='󰉋' etiqueta_reloj='󱑂'
+    local etiqueta_directorio='󰉋' etiqueta_reloj='󱑂' separacion_rama=''
     if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
         # Sin Nerd Font (navegador o Terminal de ChromeOS): bloques rectos y emojis
         # estándar; sus fuentes tampoco cubren bien los medios círculos (◖ ◗).
         etiqueta_directorio='📂'
         etiqueta_reloj='🕒'
-        separador_izquierdo='' separador_derecho=''
+        # Sin cápsulas, un espacio separa el directorio de la rama, como de la identidad.
+        separador_izquierdo='' separador_derecho='' separacion_rama=' '
         icono_sistema='' icono_rama='🌿 '
     fi
 
@@ -73,7 +75,7 @@ __construir_indicador() {
     local datos_git; datos_git=$(__estado_git_md3 2>/dev/null) || datos_git=''
     if [[ -n $datos_git ]]; then
         local rama_git="${datos_git%%|*}" estado_git="${datos_git##*|}"
-        izquierda+="${texto_terciario}${separador_derecho}${restaurar_color} ${texto_verde_azulado}${separador_izquierdo}${restaurar_color}${fondo_verde_azulado}${texto_blanco}${negrita} ${icono_rama}${rama_git} ${restaurar_color}"
+        izquierda+="${texto_terciario}${separador_derecho}${restaurar_color}${separacion_rama}${texto_verde_azulado}${separador_izquierdo}${restaurar_color}${fondo_verde_azulado}${texto_blanco}${negrita} ${icono_rama}${rama_git} ${restaurar_color}"
         [[ -n $estado_git ]] && izquierda+="${fondo_verde_azulado}${texto_amarillo}${negrita}${estado_git}${restaurar_color}"
         izquierda+="${texto_verde_azulado}${separador_derecho}${restaurar_color}"
     else
@@ -85,7 +87,7 @@ __construir_indicador() {
 
     # Medir también el reloj: el emoji de Cloud Shell ocupa dos columnas.
     local hora; hora=$(date +%H:%M)
-    local derecha="${texto_naranja}${separador_izquierdo}${restaurar_color}${fondo_naranja}${texto_oscuro}${negrita} ${etiqueta_reloj} ${hora} ${restaurar_color}${texto_naranja}${separador_derecho}${restaurar_color}"
+    local derecha="${texto_gris_oscuro}${separador_izquierdo}${restaurar_color}${fondo_naranja}${texto_oscuro}${negrita} ${etiqueta_reloj} ${hora} ${restaurar_color}${texto_naranja}${separador_derecho}${restaurar_color}"
     local ancho_derecha; ancho_derecha=$(printf '%s' "$derecha" | sed $'s/\001[^\002]*\002//g' | wc -L)
 
     # Relleno entre el directorio y el reloj.
