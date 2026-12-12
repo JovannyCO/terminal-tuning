@@ -22,7 +22,7 @@ Creé Terminal Tuning para conservar esa preparación en un repositorio público
 
 | Lo que necesitas resolver | Lo que aporta Terminal Tuning | Dónde comprobarlo |
 |---|---|---|
-| Volver a trabajar sin reconstruir cada ajuste | Instalación que detecta el entorno, conserva preferencias y respalda los archivos que reemplaza | [Instalador](scripts/install.sh) |
+| Volver a trabajar sin reconstruir cada ajuste | Instalación que detecta el entorno, conserva preferencias y valida todo antes de escribir | [Instalador](scripts/install.sh) |
 | Saber dónde estás y si un comando falló | Prompt con directorio, rama Git, reloj y estado del último comando | [Prompt Bash](configs/prompt-bash.sh) |
 | Publicar un proyecto sin olvidar sus submódulos | `git sync` procesa primero los hijos y después sus padres, conservando sus ramas y la política de firma | [Sincronización Git](scripts/git-sync.sh) |
 | Mantener las herramientas al día | `devup` ofrece actualización completa o ligera y resume los errores | [Actualizador](scripts/devup.sh) |
@@ -49,7 +49,7 @@ bash setup.sh --no-packages --dry-run
 bash setup.sh --no-packages
 ```
 
-Para Windows Terminal, fuentes, extras, Starship y respaldos, consulta la [guía de instalación y apariencia](docs/USO.md#apariencia-y-teclado).
+Para Windows Terminal, fuentes, extras y Starship, consulta la [guía de instalación y apariencia](docs/USO.md#apariencia-y-teclado).
 
 La [matriz de compatibilidad](docs/COMPATIBILIDAD.md) distingue los ajustes automáticos de los pasos del emulador y del editor. Si usas un agente de IA, comienza por [AGENTS.md](AGENTS.md). Para comprobar la instalación dentro de Google Cloud Shell, copia [promptTMP.md](promptTMP.md) en tu agente.
 
@@ -81,7 +81,7 @@ Puedes clonar este repositorio público por HTTPS sin configurar SSH ni iniciar 
 
 ### ¿Se conservan mi identidad Git y mis preferencias?
 
-El instalador conserva la identidad, la firma, el prompt y los extras elegidos, y guarda respaldos de los archivos que reemplaza. Una reinstalación sin cambios no duplica bloques de configuración. Para cambiar de selección usa `--prompt`, `--extras` o `--no-extras`: [guía de instalación](docs/USO.md#instalar-o-actualizar).
+El instalador conserva la identidad, la firma, el prompt y los extras elegidos. Una reinstalación sin cambios no duplica bloques de configuración. Para cambiar de selección usa `--prompt`, `--extras` o `--no-extras`: [guía de instalación](docs/USO.md#instalar-o-actualizar).
 
 ### ¿Git sync también publica los submódulos?
 
@@ -115,7 +115,7 @@ Puedes revisar esas decisiones en la [matriz de compatibilidad](docs/COMPATIBILI
 
 ### Desarrollador de Software
 
-Convierto esas decisiones en herramientas que se pueden ejecutar y mantener. En Terminal Tuning, el instalador guarda respaldos, los comandos tienen una implementación común y el verificador local comprueba sintaxis y enlaces.
+Convierto esas decisiones en herramientas que se pueden ejecutar y mantener. En Terminal Tuning, el instalador valida todo antes de escribir, los comandos tienen una implementación común y el verificador local comprueba sintaxis y enlaces.
 
 Puedes revisar el [instalador](scripts/install.sh), el [comando Git sync](scripts/git-sync.sh) y el [verificador local](scripts/verify.sh).
 

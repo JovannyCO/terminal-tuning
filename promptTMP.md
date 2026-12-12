@@ -53,8 +53,8 @@ conserva mis preferencias, configuración, autenticación y claves existentes.
    fixture Git, éxito/error del último comando, reloj, historial por prefijo,
    Tab/Shift+Tab y `eza --icons=never` si está activado. Verifica el prompt Bash
    de respaldo sin glifos privados, además de Starship cuando esté seleccionado.
-   No consideres una sesión no interactiva como prueba del prompt. Conserva los
-   respaldos y detén la instalación si falla una operación necesaria.
+   No consideres una sesión no interactiva como prueba del prompt. Detén la
+   instalación si falla una operación necesaria.
 7. Distingue la terminal de la VM de la interfaz web. En Cloud Shell Editor no
    se admiten extensiones propias; una fuente instalada en Linux no añade una
    fuente al navegador. Ajusta solo temas y fuentes disponibles mediante las
@@ -62,7 +62,7 @@ conserva mis preferencias, configuración, autenticación y claves existentes.
    indícame los pasos manuales concretos y deja pendiente la comprobación
    visual. Revisa a 80 y 120 columnas la legibilidad, el azul cian `#02BCF9`,
    las dos líneas del prompt y la ausencia de cuadrados por glifos ausentes.
-8. Entrega un informe breve con entorno, comandos y versiones, respaldo,
+8. Entrega un informe breve con entorno, comandos y versiones,
    comprobaciones aprobadas/fallidas y pasos manuales pendientes. Después de
    reconectar o cambiar de VM, vuelve a comprobar las rutas bajo HOME antes
    de afirmar que la persistencia real está validada. No reinicies ni borres

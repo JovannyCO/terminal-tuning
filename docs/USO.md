@@ -1,4 +1,4 @@
-[![Guía de uso: instala tu terminal y conserva preferencias y respaldos](../assets/brand/guia-de-uso-terminal-tuning-jovanny-co-header.png)](#instalar-o-actualizar)
+[![Guía de uso: instala tu terminal y conserva tus preferencias](../assets/brand/guia-de-uso-terminal-tuning-jovanny-co-header.png)](#instalar-o-actualizar)
 
 [Ir a la instalación →](#instalar-o-actualizar)
 
@@ -38,7 +38,7 @@ bash setup.sh --no-packages
 bash setup.sh --no-packages --dry-run
 ```
 
-Cada actualización guarda los archivos reemplazados bajo `~/.local/state/tunning/backups/<fecha>/`, con sus rutas relativas y un `manifest.json`. Si hay un error al escribir los archivos, intenta restaurar los ya modificados. Una reinstalación sin cambios no duplica bloques ni crea nuevos respaldos. Los marcadores incompletos de `.bashrc` provocan un error antes de modificar la configuración.
+El instalador prepara y valida todo en un directorio temporal antes de escribir, y reemplaza cada archivo de forma atómica. Si falla una escritura, devuelve los ya escritos a su versión anterior. No guarda respaldos: los archivos instalados salen de este repositorio, y en `.bashrc` y `.gitconfig` solo cambian el bloque de Terminal Tuning y los alias `sync*`. Una reinstalación sin cambios no duplica bloques ni crea nuevos respaldos. Los marcadores incompletos de `.bashrc` provocan un error antes de modificar la configuración.
 
 Sin opciones nuevas conserva el prompt y los extras de `settings.sh`; la detección del entorno sigue siendo automática. El instalador lee únicamente preferencias literales conocidas, sin ejecutar ese archivo, y se detiene si contiene una configuración inválida. Las opciones explícitas cambian la selección.
 
