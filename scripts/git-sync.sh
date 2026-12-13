@@ -8,8 +8,8 @@ AYUDA='Uso: git sync ["mensaje"] [--staged]
      git syncPRmerge ["mensaje"] [--issue N] [--descripcion TEXTO] [--staged]
      git syncPRlist [--bots]
 De hijos a padres: confirma, integra <remoto>/<rama> y production, comprueba y publica.
-syncPR prepara issue y PR en borrador (con tunning.prAutor, otra cuenta lo crea y el
-responsable lo revisa); syncPRmerge además fusiona los PR listos cuyo issue no tenga
+syncPR prepara issue y PR listos para revisión (con tunning.prApp, una GitHub App tuya
+los crea y el responsable los revisa); syncPRmerge además fusiona los PR listos cuyo issue no tenga
 casillas pendientes. syncPRlist muestra, con su URL, los PR abiertos de tus
 repositorios y aquellos en los que eres autor, asignado o revisor; los de bots
 (Dependabot…) se cuentan aparte y --bots los muestra. .brand y __X son de solo lectura.
@@ -83,12 +83,12 @@ preguntar() {
 }
 
 RAIZ=$(git rev-parse --show-toplevel) || exit 1
-REPO=$RAIZ RAMA='' REMOTO='' PUBLICAR_EN='' YO='' TOKEN_PR=''
+REPO=$RAIZ RAMA='' REMOTO='' PUBLICAR_EN='' YO='' TOKEN_PR='' APP_PR='' AUTOR_APP=''
 declare -a ORDEN=()
-declare -A SLUG=() BASE=() PR=() INCIDENCIA=() ASUNTO=()
+declare -A SLUG=() BASE=() PR=() INCIDENCIA=() ASUNTO=() TOKEN_APP=()
 
 g() { GIT_LITERAL_PATHSPECS=1 git -C "$REPO" -c submodule.recurse=false "$@"; }
-# TOKEN_PR (cuenta de tunning.prAutor) va solo a gh, sin exportarse: no llega a git ni a las comprobaciones.
+# TOKEN_PR (token de la App de tunning.prApp) va solo a gh, sin exportarse: no llega a git ni a las comprobaciones.
 gh_() { if [[ -n $TOKEN_PR ]]; then GH_TOKEN=$TOKEN_PR GH_PROMPT_DISABLED=1 gh "$@"; else GH_PROMPT_DISABLED=1 gh "$@"; fi; }
 rotulo() { if [[ $1 == "$RAIZ" ]]; then printf .; else printf '%s' "${1#"$RAIZ"/}"; fi; }
 avisar() { printf '=> [%s] %s\n' "$(rotulo "$REPO")" "$1"; }
@@ -225,7 +225,6 @@ identidad() {
 }
 
 autenticar_gh() {
-    local autor
     command -v gh >/dev/null || fallar 'Los modos PR necesitan GitHub CLI: sudo apt install gh.'
     if ! gh_ auth status --hostname github.com >/dev/null 2>&1; then
         [[ $INTERACTIVO == true ]] || fallar 'gh no está autenticado en github.com (gh auth login).'
@@ -234,17 +233,31 @@ autenticar_gh() {
             fallar 'gh no está autenticado en github.com (gh auth login).'
     fi
     YO=$(gh_ api user -q .login) || fallar 'gh no pudo leer tu usuario de GitHub.'
-    # syncPR con tunning.prAutor: esa cuenta crea issue y PR, y el responsable los revisa.
-    autor=$(git -C "$RAIZ" config --get tunning.prAutor) || autor=
-    [[ $MODO == syncPR && -n $autor && ${autor,,} != "${YO,,}" ]] || return 0
-    if ! TOKEN_PR=$(gh auth token --hostname github.com --user "$autor" 2>/dev/null); then
-        [[ $INTERACTIVO == true ]] || fallar "La cuenta $autor (tunning.prAutor) no tiene sesión en gh: gh auth login y gh auth switch --user $YO."
-        printf 'git %s: inicia sesión en gh como %s, autor de los PR.\n' "$MODO" "$autor" >&2
-        gh auth login --hostname github.com && gh auth switch --hostname github.com --user "$YO" >/dev/null &&
-            TOKEN_PR=$(gh auth token --hostname github.com --user "$autor" 2>/dev/null) ||
-            fallar "No hay sesión de gh para $autor (tunning.prAutor)."
-    fi
-    YO=$(gh_ api user -q .login) && [[ ${YO,,} == "${autor,,}" ]] || fallar "La sesión guardada no es de $autor (tunning.prAutor)."
+    # syncPR con tunning.prApp: la App crea issue y PR, y el responsable los revisa.
+    [[ $MODO == syncPR ]] && APP_PR=$(git -C "$RAIZ" config --get tunning.prApp) || return 0
+    [[ -r $CLAVE_APP ]] || fallar "Falta la clave de la App de los PR ($CLAVE_APP): docs/GIT-PR.md#app-de-los-pr."
+    command -v openssl >/dev/null && command -v curl >/dev/null || fallar 'La App de los PR necesita openssl y curl.'
+}
+
+# La App firma un JWT con su clave (openssl) y lo cambia por un token de instalación de una hora.
+# El JWT va a curl por la entrada estándar, no en la línea de comandos.
+CLAVE_APP=${XDG_CONFIG_HOME:-$HOME/.config}/tunning/app-pr.pem
+base64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+api_app() { printf 'Authorization: Bearer %s\n' "$3" | curl -fsS -X "$1" -H @- -H 'Accept: application/vnd.github+json' "https://api.github.com/$2"; }
+token_app() {
+    local ahora cabecera carga jwt respuesta instalacion re_id='"id": *([0-9]+)' re_slug='"app_slug": *"([^"]+)"' re_token='"token": *"([^"]+)"'
+    ahora=$(date +%s)
+    cabecera=$(printf '{"alg":"RS256","typ":"JWT"}' | base64url)
+    carga=$(printf '{"iat":%s,"exp":%s,"iss":"%s"}' "$((ahora - 60))" "$((ahora + 540))" "$APP_PR" | base64url)
+    jwt="$cabecera.$carga.$(printf '%s.%s' "$cabecera" "$carga" | openssl dgst -sha256 -sign "$CLAVE_APP" -binary | base64url)" ||
+        detener "No pude firmar con la clave de la App de los PR ($CLAVE_APP)."
+    respuesta=$(api_app GET "repos/$1/installation" "$jwt") && [[ $respuesta =~ $re_id ]] ||
+        detener "La App de los PR no está instalada en $1: instálala desde su página en GitHub (docs/GIT-PR.md#app-de-los-pr)."
+    instalacion=${BASH_REMATCH[1]}
+    [[ $respuesta =~ $re_slug ]] && AUTOR_APP="${BASH_REMATCH[1]}[bot]"
+    respuesta=$(api_app POST "app/installations/$instalacion/access_tokens" "$jwt") && [[ $respuesta =~ $re_token ]] ||
+        detener "La App de los PR no pudo obtener su token para $1."
+    TOKEN_APP[$REPO]=${BASH_REMATCH[1]}
 }
 
 # Antes de confirmar nada: conflictos, rama de cada repo y, en modos PR, su base y repositorio de GitHub.
@@ -258,6 +271,7 @@ preparar() {
         [[ -n $RAMA && $MODO != sync ]] || continue
         SLUG[$REPO]=$(repositorio_github); [[ -n ${SLUG[$REPO]} ]] || continue
         BASE[$REPO]=$(g config --get tunning.prBase) || BASE[$REPO]=$(gh_ repo view "${SLUG[$REPO]}" --json defaultBranchRef -q .defaultBranchRef.name)
+        if [[ -n $APP_PR ]]; then token_app "${SLUG[$REPO]}"; fi
         if [[ $RAMA == "${BASE[$REPO]}" ]]; then
             nueva_rama "Estás en la base ${BASE[$REPO]}." || detener "Estás en la base ${BASE[$REPO]}: crea una rama (git switch -c 123-cambio) y repite."
         fi
@@ -278,7 +292,7 @@ encargar() {
     if [[ $MODO != syncPR ]]; then
         asignar "$@"
     elif [[ ${3,,} == "${4,,}" ]]; then
-        avisar "GitHub no deja pedir la revisión del PR #$2 a su autor ($3): configura tunning.prAutor (docs/GIT-PR.md)."
+        avisar "GitHub no deja pedir la revisión del PR #$2 a su autor ($3): configura una App de los PR (docs/GIT-PR.md#app-de-los-pr)."
     elif gh_ api -X POST "repos/$1/pulls/$2/requested_reviewers" -f "reviewers[]=$3" >/dev/null; then
         avisar "Revisión del PR #$2 pedida a $3."
     else
@@ -333,27 +347,11 @@ heredar_metadatos() {
     return 0
 }
 
-# Con tunning.prAutor, la cuenta de los PR ($YO) necesita escritura en cada repositorio:
-# la invita tu sesión activa (gh sin su token) y acepta la suya.
-dar_acceso_autor() {
-    local permiso invitacion
-    [[ -n $TOKEN_PR ]] || return 0
-    permiso=$(GH_PROMPT_DISABLED=1 gh api "repos/$1/collaborators/$YO/permission" -q .permission) ||
-        detener "No pude leer el permiso de $YO en $1."
-    [[ $permiso != @(admin|write) ]] || return 0
-    invitacion=$(GH_PROMPT_DISABLED=1 gh api -X PUT "repos/$1/collaborators/$YO" -f permission=push -q '.id // empty') ||
-        detener "No pude invitar a $YO a $1 con tu cuenta."
-    if [[ -n $invitacion ]]; then
-        gh_ api -X PATCH "user/repository_invitations/$invitacion" >/dev/null || detener "$YO no pudo aceptar la invitación a $1."
-    fi
-    avisar "$YO tiene ahora permiso de escritura en $1."
-}
-
 publicar_pr() {
     local slug=${SLUG[$REPO]-} base=${BASE[$REPO]-} abierto pr='' autor='' borrador='' cierres='' issue responsable titulo cuerpo adicion='' url ref
+    TOKEN_PR=${TOKEN_APP[$REPO]-}
     [[ -n $slug ]] || { avisar 'Remoto fuera de github.com: sin PR.'; return 0; }
     if [[ $(g rev-list --count "$REMOTO/$base..HEAD") == 0 ]]; then avisar "Sin commits frente a $base: sin PR."; return 0; fi
-    dar_acceso_autor "$slug"
     responsable=$(g config --get tunning.responsible) || responsable=${slug%%/*}
     abierto=$(gh_ pr list -R "$slug" --head "$RAMA" --base "$base" --state open --json number,author,isDraft -q '.[] | "\(.number) \(.author.login) \(.isDraft)"')
     read -r pr autor borrador <<< "$abierto" || :
@@ -379,7 +377,7 @@ publicar_pr() {
         # syncPR va directo a revisión; syncPRmerge deja el PR nuevo en borrador hasta que lo marquen listo.
         if [[ $MODO == syncPR ]]; then borrador=false; else borrador=true; fi
         url=$(gh_ pr create -R "$slug" --draft="$borrador" --base "$base" --head "$RAMA" --title "$titulo" --body "$cuerpo")
-        pr=${url##*/}; avisar "PR #$pr creado: $url"; encargar "$slug" "$pr" "$responsable" "$YO"
+        pr=${url##*/}; avisar "PR #$pr creado: $url"; encargar "$slug" "$pr" "$responsable" "${AUTOR_APP:-$YO}"
     else
         grep -qx -- "$issue" <<< "$cierres" || adicion+=$'\n\nCloses #'"$issue"
         # La descripción solo acompaña cambios confirmados en esta ejecución: repetirla no la duplica.
