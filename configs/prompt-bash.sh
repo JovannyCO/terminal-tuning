@@ -55,18 +55,13 @@ __construir_indicador() {
 
     local usuario=${USER} equipo=${TUNNING_EQUIPO:-${HOSTNAME%%.*}} directorio="${PWD/#$HOME/\~}"
     local entorno_chroot="${debian_chroot:+($debian_chroot) }"
-    local etiqueta_directorio='󰉋' etiqueta_reloj='󱑂' separacion_rama=''
+    local etiqueta_directorio='󰉋' etiqueta_reloj='󱑂'
     if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
-        # Sin Nerd Font (navegador o Terminal de ChromeOS): emojis estándar. En Cloud
-        # Shell las puntas se conservan: su terminal xterm.js las dibuja sin la fuente.
+        # Sin Nerd Font (navegador o Terminal de ChromeOS): emojis estándar. Las puntas
+        # se conservan: xterm.js (Cloud Shell) y las fuentes Powerline de ChromeOS las dibujan.
         etiqueta_directorio='📂'
         etiqueta_reloj='🕒'
         icono_sistema='' icono_rama='🌿 '
-    fi
-    if [[ ${TUNNING_PROFILE:-} == debian && -z ${CLOUD_SHELL:-} ]]; then
-        # La Terminal de ChromeOS no cubre las puntas ni bien los medios círculos (◖ ◗):
-        # sin cápsulas, un espacio separa el directorio de la rama, como de la identidad.
-        separador_izquierdo='' separador_derecho='' separacion_rama=' '
     fi
 
     # Bloque naranja de identidad.
@@ -79,7 +74,7 @@ __construir_indicador() {
     local datos_git; datos_git=$(__estado_git_md3 2>/dev/null) || datos_git=''
     if [[ -n $datos_git ]]; then
         local rama_git="${datos_git%%|*}" estado_git="${datos_git##*|}"
-        izquierda+="${texto_terciario}${separador_derecho}${restaurar_color}${separacion_rama}${texto_verde_azulado}${separador_izquierdo}${restaurar_color}${fondo_verde_azulado}${texto_blanco}${negrita} ${icono_rama}${rama_git} ${restaurar_color}"
+        izquierda+="${texto_terciario}${separador_derecho}${restaurar_color}${texto_verde_azulado}${separador_izquierdo}${restaurar_color}${fondo_verde_azulado}${texto_blanco}${negrita} ${icono_rama}${rama_git} ${restaurar_color}"
         [[ -n $estado_git ]] && izquierda+="${fondo_verde_azulado}${texto_amarillo}${negrita}${estado_git}${restaurar_color}"
         izquierda+="${texto_verde_azulado}${separador_derecho}${restaurar_color}"
     else

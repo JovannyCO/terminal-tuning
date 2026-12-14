@@ -13,7 +13,7 @@ apariencia de cada emulador y editor también depende de su interfaz.
 |---|---|---|---|
 | Ubuntu 26.04 sobre WSL2 | Prompt Bash, atajos, comandos y preferencias | Fuente y perfil en Windows Terminal; configuración de WSL | Instalación en el equipo de referencia y pruebas aisladas; distribución nueva pendiente |
 | Ubuntu 26.04 | Los mismos componentes; extras opcionales desde APT | Elegir fuente y colores en el emulador | Pruebas del instalador; revisión visual del emulador pendiente |
-| Debian 13 (Linux de ChromeOS) | Prompt Bash sin iconos Nerd Font, comandos y preferencias; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)): prompt sin glifos, recarga de `.bashrc` y fastfetch |
+| Debian 13 (Linux de ChromeOS) | Prompt con cápsulas y emojis, sin iconos Nerd Font, comandos y preferencias; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)): recarga de `.bashrc` y fastfetch; puntas redondeadas U+E0B4/U+E0B6 comprobadas en su Terminal |
 | Google Cloud Shell x86_64 | Inicialización de Google, Starship y extras en HOME, cápsulas con emojis sin iconos Nerd Font, logo de Google Cloud, Bash de respaldo | Tema/fuente disponibles en la interfaz; validación con promptTMP | Instalada en una sesión real de Cloud Shell Editor; cápsulas, logo y persistencia tras reconectar pendientes de revisión |
 | Otros sistemas o arquitecturas | Sin soporte declarado | Adaptar y probar antes de instalar | El instalador rechaza sistemas fuera de alcance; los extras Cloud requieren x86_64 |
 
@@ -23,9 +23,10 @@ Las pruebas no certifican autenticación, claves ni aplicaciones de tus proyecto
 
 ## Debian 13 en Chromebook
 
-La Terminal de ChromeOS (`hterm`) elige la fuente de su propia lista, que no cubre
-los glifos Nerd Font ni bien los medios círculos (`◖ ◗`): el prompt usa bloques
-rectos y emojis estándar. fastfetch muestra el logo del sistema real y omite la
+La Terminal de ChromeOS elige la fuente de su propia lista, que no cubre los iconos
+Nerd Font ni bien los medios círculos (`◖ ◗`). Sí dibuja las puntas powerline
+(U+E0B4/U+E0B6): sus fuentes incluyen variantes Powerline. El prompt usa las
+cápsulas de la terminal de referencia con emojis estándar. fastfetch muestra el logo del sistema real y omite la
 terminal y la fuente, que Crostini no expone (mostraría `ld-linux-x86-64.so.2`). El instalador toma `gh` de su
 repositorio oficial: el 2.46 de las distribuciones falla contra GitHub en
 `gh issue view N` o `gh pr view N` sin `--json` (campo retirado `projectCards`).
@@ -58,8 +59,8 @@ uno con una extensión. [Personalización de Cloud Shell](https://docs.cloud.goo
 El prompt y los listados Cloud evitan iconos Nerd Font: usan emojis estándar,
 cuya forma depende de la fuente seleccionada y del navegador. El prompt conserva
 las cápsulas redondeadas de la terminal de referencia: el terminal xterm.js de
-Cloud Shell Editor dibuja él mismo sus puntas powerline (U+E0B0, U+E0B4, U+E0B6),
-sin la fuente. Otra vista que no las dibuje las mostraría como rectángulos. La paleta MD3 incluye terciario
+Cloud Shell Editor dibuja él mismo sus puntas powerline (U+E0B4, U+E0B6), sin la
+fuente. Otra vista que no las dibuje las mostraría como rectángulos. La paleta MD3 incluye terciario
 **azul cian `#02BCF9`**. Esto no garantiza que el editor web reproduzca toda la
 apariencia de Windows Terminal.
 

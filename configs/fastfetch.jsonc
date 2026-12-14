@@ -18,6 +18,9 @@
       "title": "38;2;255;109;0"
     }
   },
+  // Íconos Nerd Font de las claves, como escapes JSON para que ningún editor los borre:
+  // linux-ubuntu, fa-linux, dev-terminal, md-console, fa-font, md-cpu_64_bit,
+  // md-expansion_card, md-memory, md-harddisk, md-clock_outline y md-calendar.
   "modules": [
     {
       "type": "title",
@@ -29,27 +32,27 @@
     },
     {
       "type": "os",
-      "key": " OS",
+      "key": "\uf31b OS",
       "keyColor": "38;2;255;109;0"
     },
     {
       "type": "kernel",
-      "key": " Kernel",
+      "key": "\uf17c Kernel",
       "keyColor": "38;2;255;109;0"
     },
     {
       "type": "shell",
-      "key": " Shell",
+      "key": "\ue795 Shell",
       "keyColor": "38;2;0;137;123"
     },
     {
       "type": "terminal",
-      "key": " Terminal",
+      "key": "\udb80\udd8d Terminal",
       "keyColor": "38;2;0;137;123"
     },
     {
       "type": "terminalfont",
-      "key": " Fuente",
+      "key": "\uf031 Fuente",
       "keyColor": "38;2;0;137;123"
     },
     {
@@ -58,22 +61,22 @@
     },
     {
       "type": "cpu",
-      "key": " CPU",
+      "key": "\udb83\udee0 CPU",
       "keyColor": "38;2;255;109;0"
     },
     {
       "type": "gpu",
-      "key": " GPU",
+      "key": "\udb82\udcae GPU",
       "keyColor": "38;2;255;109;0"
     },
     {
       "type": "memory",
-      "key": " RAM",
+      "key": "\udb80\udf5b RAM",
       "keyColor": "38;2;255;109;0"
     },
     {
       "type": "disk",
-      "key": " Disco",
+      "key": "\udb80\udeca Disco",
       "keyColor": "38;2;255;109;0",
       "folders": "/"
     },
@@ -83,12 +86,12 @@
     },
     {
       "type": "uptime",
-      "key": " Uptime",
+      "key": "\udb80\udd50 Uptime",
       "keyColor": "38;2;2;188;249"
     },
     {
       "type": "datetime",
-      "key": " Fecha",
+      "key": "\udb80\udced Fecha",
       "keyColor": "38;2;2;188;249"
     },
     "break",

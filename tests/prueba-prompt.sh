@@ -39,37 +39,40 @@ afirmar 'Starship → Bash → Starship: el indicador Bash no queda en STARSHIP_
 ajustar bash; sed -i '1i PROMPT_COMMAND=gancho_ajeno; gancho_ajeno() { :; }' "$T/.bashrc"
 sesion '. ~/.bashrc' "$volcar"
 afirmar 'un prompt antiguo del .bashrc (gancho que reescribe PS1) no tapa el indicador' 'grep -qx "declare -- PROMPT_COMMAND=\$'"'"'__construir_indicador\\\\nhistory -a'"'"'" "$T/volcado"'
+# Sin Nerd Font (Debian y Cloud Shell), los únicos glifos privados son las puntas U+E0B4/U+E0B6: las dibujan
+# xterm.js (Cloud Shell Editor) y las fuentes Powerline de la Terminal de ChromeOS. Escritas como bytes.
+punta_izq=$'\xee\x82\xb6' punta_der=$'\xee\x82\xb4'
+solo_puntas() { [[ $(LC_ALL=C.UTF-8 grep -oP '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]' | LC_ALL=C sort -u | tr -d '\n') == "$punta_der$punta_izq" ]]; }
 # Render del indicador Bash en el perfil debian, dentro de un repo Git.
 git init -q "$T/repo" && git -C "$T/repo" -c user.name=x -c user.email=x@x commit -q --allow-empty -m x
 sesion 'cd ~/repo' 'COLUMNS=80 __construir_indicador; printf "%s" "$__indicador_tunning_renderizado" | sed $'"'"'s/\001[^\002]*\002//g; s/\x1b\[[0-9;]*m//g'"'"' > ~/render'
-afirmar 'sin glifos privados ni medios círculos' '! grep -qP "[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}◖◗]" "$T/render"'
-afirmar 'misma separación identidad/directorio y directorio/rama' 'grep -q "yo@equipo   📂 ~/repo   🌿 master" "$T/render"'
-afirmar 'reloj al final de la primera línea y ╰ ❯ en la segunda' 'head -1 "$T/render" | grep -qE "─ 🕒 [0-9]{2}:[0-9]{2} $" && sed -n 2p "$T/render" | grep -qx "╰ ❯ "'
-# Diseño de referencia byte a byte: Nerd Font (WSL y Ubuntu), sin glifos (Debian) y cápsulas con emojis
-# (Cloud Shell), con hora, usuario y ancho fijos. Si cambias el diseño a propósito, copia aquí la huella
-# que muestra el fallo.
+afirmar 'solo las puntas redondeadas como glifos privados, sin medios círculos' 'solo_puntas < "$T/render" && ! grep -q "[◖◗]" "$T/render"'
+afirmar 'identidad separada del directorio; directorio y rama unidos' 'grep -qF "yo@equipo $punta_der $punta_izq 📂 ~/repo $punta_der$punta_izq 🌿 master" "$T/render"'
+afirmar 'reloj al final de la primera línea y ╰ ❯ en la segunda' 'head -1 "$T/render" | grep -qE "─$punta_izq 🕒 [0-9]{2}:[0-9]{2} $punta_der\$" && sed -n 2p "$T/render" | grep -qx "╰ ❯ "'
+# Diseño de referencia byte a byte: Nerd Font (WSL y Ubuntu) y cápsulas con emojis (Debian y Cloud Shell),
+# con hora, usuario y ancho fijos. Si cambias el diseño a propósito, copia aquí la huella que muestra el fallo.
 render() {
     env -i HOME="$T/referencia" PATH=/usr/bin:/bin TERM=xterm-256color LC_ALL=C.UTF-8 USER=yo TUNNING_EQUIPO=equipo TUNNING_PROFILE="$1" \
         bash -c 'date() { echo 07:47; }; cd "$HOME/repo"; . "$1"; COLUMNS=100; __construir_indicador; printf "%s" "$__indicador_tunning_renderizado"' _ "$REPO/configs/prompt-bash.sh"
 }
 git init -q -b trabajo "$T/referencia/repo" && git -C "$T/referencia/repo" -c user.name=x -c user.email=x@x -c commit.gpgsign=false commit -q --allow-empty -m x
-for par in 'wsl 4322af736a484ee9c78bd137541910721302aa9c27cb05ae99a1b17d8625a4ad' 'debian e25ae6d6013e211ec2dd96c1d9adc620a1ce329295b3dfe4db1e18654f4338af' \
+for par in 'wsl 4322af736a484ee9c78bd137541910721302aa9c27cb05ae99a1b17d8625a4ad' 'debian ff3b049032b2a3fc8cd840efbbb7307f2d58d13dbf5c8a18b2e71c09043c6121' \
            'cloudshell ff3b049032b2a3fc8cd840efbbb7307f2d58d13dbf5c8a18b2e71c09043c6121'; do
     perfil=${par% *} esperado=${par#* }
     obtenido=$(render "$perfil" | sha256sum | cut -d ' ' -f 1)
     afirmar "prompt $perfil idéntico al de referencia (huella actual: $obtenido)" '[[ $obtenido == "$esperado" ]]'
 done
-# Cloud Shell: su terminal xterm.js dibuja las puntas U+E0B4/U+E0B6 sin la fuente; los demás glifos privados no.
-afirmar 'Cloud Shell: solo las puntas redondeadas como glifos privados' \
-    '[[ $(render cloudshell | LC_ALL=C.UTF-8 grep -oP "[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]" | LC_ALL=C sort -u | tr -d "\n") == $'"'"'\xee\x82\xb4\xee\x82\xb6'"'"' ]]'
+afirmar 'Cloud Shell: solo las puntas redondeadas como glifos privados' 'render cloudshell | solo_puntas'
 
 # Variantes de Starship y fastfetch que instala cada perfil sin Nerd Font.
 bash "$REPO/setup.sh" --no-packages --profile debian --extras --target-dir "$T/debian-extras" >/dev/null 2>&1
 bash "$REPO/setup.sh" --no-packages --profile cloudshell --target-dir "$T/cloud" >/dev/null 2>&1
-afirmar 'Debian instala Starship y fastfetch sin glifos' \
+afirmar 'Debian instala Starship con cápsulas y fastfetch con el logo del sistema' \
     'cmp -s "$T/debian-extras/.config/starship.toml" "$REPO/configs/starship-sin-glifos.toml" && cmp -s "$T/debian-extras/.config/fastfetch/config.jsonc" "$REPO/configs/fastfetch-sin-glifos.jsonc"'
+# Un editor que borre el área de uso privado dejaría las claves con un espacio inicial.
+afirmar 'fastfetch Nerd Font: cada clave lleva su ícono' '! grep -q "\"key\": \" " "$REPO/configs/fastfetch.jsonc"'
 afirmar 'Cloud Shell instala las cápsulas y el logo de Google Cloud' \
-    'cmp -s "$T/cloud/.config/starship.toml" "$REPO/configs/starship-cloudshell.toml" && cmp -s "$T/cloud/.config/fastfetch/config.jsonc" "$REPO/configs/fastfetch-cloudshell.jsonc"'
+    'cmp -s "$T/cloud/.config/starship.toml" "$REPO/configs/starship-sin-glifos.toml" && cmp -s "$T/cloud/.config/fastfetch/config.jsonc" "$REPO/configs/fastfetch-cloudshell.jsonc"'
 
 if ((mal)); then printf '%s: %s OK, %s fallos. Fixture: %s\n' "${0##*/}" "$ok" "$mal" "$T"; exit 1; fi
 rm -rf -- "$T"; printf '%s: %s OK.\n' "${0##*/}" "$ok"
