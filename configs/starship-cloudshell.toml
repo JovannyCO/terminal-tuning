@@ -1,0 +1,107 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = true
+
+# Variante de Google Cloud Shell: las cápsulas de la terminal de referencia con
+# emojis estándar en lugar de íconos Nerd Font. El terminal xterm.js de Cloud
+# Shell Editor dibuja él mismo las puntas powerline (U+E0B0, U+E0B4, U+E0B6)
+# sin depender de la fuente del navegador; los demás glifos Nerd Font se verían
+# como rectángulos.
+format = """
+[](fg:#FF6D00)\
+$username\
+${env_var.TUNNING_EQUIPO}\
+[](fg:#FF6D00) [](fg:#02BCF9)\
+$directory\
+$git_branch\
+$git_status\
+$fill\
+[](fg:#2B2930)\
+$nodejs\
+$rust\
+$golang\
+$java\
+$cmd_duration\
+[](fg:#2B2930 bg:#FF6D00)\
+$time\
+[](fg:#FF6D00)\
+$line_break\
+[╰ ](dimmed #FF6D00)$character"""
+
+[os]
+disabled = true
+
+[username]
+show_always = true
+format = "[ $user]($style)"
+style_user = "bg:#FF6D00 fg:#1C1B1F bold"
+style_root = "bg:#CF6679 fg:#FFFFFF bold"
+
+# Nombre corto del equipo, exportado por bashrc_append.sh: CSE, porque los
+# nombres de Cloud Shell son IDs largos (cs-621056412115-default).
+[env_var.TUNNING_EQUIPO]
+format = "[@$env_value ](bg:#FF6D00 fg:#1C1B1F bold)"
+
+[directory]
+format = "[ 📂 $path$read_only ]($style)[](fg:#02BCF9)"
+style = "bg:#02BCF9 fg:#1C1B1F bold"
+truncation_length = 4
+truncate_to_repo = true
+read_only = " ro"
+read_only_style = "bg:#02BCF9 fg:#1C1B1F"
+
+[git_branch]
+format = "[](fg:#00897B)[ 🌿 $branch ]($style)"
+style = "bg:#00897B fg:#FFFFFF bold"
+truncation_length = 50
+
+[git_status]
+format = "[$all_status$ahead_behind]($style)[](fg:#00897B)"
+style = "bg:#00897B fg:#FFD740 bold"
+conflicted  = "! "
+ahead       = "↑${count} "
+behind      = "↓${count} "
+diverged    = "↕${ahead_count}/${behind_count} "
+untracked   = "? "
+stashed     = "$ "
+modified    = "~ "
+staged      = "+ "
+renamed     = "» "
+deleted     = "✗ "
+
+[fill]
+symbol = "─"
+style  = "#49454F"
+
+[nodejs]
+format = "[ node $version ]($style)"
+style  = "bg:#2B2930 fg:#68A063 bold"
+
+[rust]
+format = "[ rs $version ]($style)"
+style  = "bg:#2B2930 fg:#FF6B35 bold"
+
+[golang]
+format = "[ go $version ]($style)"
+style  = "bg:#2B2930 fg:#00ACD7 bold"
+
+[java]
+format = "[ java $version ]($style)"
+style  = "bg:#2B2930 fg:#ED8B00 bold"
+
+[cmd_duration]
+format     = "[ $duration ]($style)"
+style      = "bg:#2B2930 fg:#FFB74D"
+min_time   = 2_000
+show_milliseconds = false
+
+[time]
+disabled     = false
+format       = "[ 🕒 $time ]($style)"
+style        = "bg:#FF6D00 fg:#1C1B1F bold"
+time_format  = "%H:%M:%S"
+
+[character]
+success_symbol  = "[❯](bold #69F0AE)"
+error_symbol    = "[❯](bold #CF6679)"
+vimcmd_symbol   = "[❮](bold #02BCF9)"

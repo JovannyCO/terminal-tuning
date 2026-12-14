@@ -14,7 +14,7 @@ apariencia de cada emulador y editor también depende de su interfaz.
 | Ubuntu 26.04 sobre WSL2 | Prompt Bash, atajos, comandos y preferencias | Fuente y perfil en Windows Terminal; configuración de WSL | Instalación en el equipo de referencia y pruebas aisladas; distribución nueva pendiente |
 | Ubuntu 26.04 | Los mismos componentes; extras opcionales desde APT | Elegir fuente y colores en el emulador | Pruebas del instalador; revisión visual del emulador pendiente |
 | Debian 13 (Linux de ChromeOS) | Prompt Bash sin iconos Nerd Font, comandos y preferencias; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)): prompt sin glifos, recarga de `.bashrc` y fastfetch |
-| Google Cloud Shell x86_64 | Inicialización de Google, Starship y extras en HOME, variante sin Nerd Font, Bash de respaldo | Tema/fuente disponibles en la interfaz; validación con promptTMP | Fixtures locales y verificación de archivos oficiales; sesión real pendiente |
+| Google Cloud Shell x86_64 | Inicialización de Google, Starship y extras en HOME, cápsulas con emojis sin iconos Nerd Font, logo de Google Cloud, Bash de respaldo | Tema/fuente disponibles en la interfaz; validación con promptTMP | Instalada en una sesión real de Cloud Shell Editor; cápsulas, logo y persistencia tras reconectar pendientes de revisión |
 | Otros sistemas o arquitecturas | Sin soporte declarado | Adaptar y probar antes de instalar | El instalador rechaza sistemas fuera de alcance; los extras Cloud requieren x86_64 |
 
 Debian 13 sobre WSL2 usa el perfil WSL. `--no-packages` aplica archivos y comandos, sin instalar las herramientas
@@ -55,10 +55,16 @@ documenta **Settings → Themes → Color Theme** y el ajuste
 uno con una extensión. [Personalización de Cloud Shell](https://docs.cloud.google.com/shell/docs/configuring-cloud-shell),
 [temas del editor](https://docs.cloud.google.com/shell/docs/themes).
 
-El prompt y los listados Cloud evitan glifos Nerd Font: bloques rectos y emojis
-estándar, cuya forma depende de la fuente seleccionada y del navegador. La paleta MD3 incluye terciario
+El prompt y los listados Cloud evitan iconos Nerd Font: usan emojis estándar,
+cuya forma depende de la fuente seleccionada y del navegador. El prompt conserva
+las cápsulas redondeadas de la terminal de referencia: el terminal xterm.js de
+Cloud Shell Editor dibuja él mismo sus puntas powerline (U+E0B0, U+E0B4, U+E0B6),
+sin la fuente. Otra vista que no las dibuje las mostraría como rectángulos. La paleta MD3 incluye terciario
 **azul cian `#02BCF9`**. Esto no garantiza que el editor web reproduzca toda la
 apariencia de Windows Terminal.
+
+Cloud Shell corre sobre una VM Ubuntu 24.04; fastfetch muestra el logo de
+Google Cloud en lugar del de esa VM.
 
 Usa [promptTMP.md](../promptTMP.md) con un agente dentro de Cloud Shell. Ese
 procedimiento incluye instalación, reinstalación, comprobaciones funcionales y

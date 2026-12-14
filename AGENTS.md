@@ -37,7 +37,8 @@ Si se invocan dentro de uno de esos repositorios, deben negarse a modificarlo.
 - `--profile` con otro entorno sirve únicamente para fixtures con
   `--target-dir` y `--no-packages`. No falsees la detección en una instalación real.
 - En Cloud Shell conserva la inicialización de Google y las herramientas de
-  usuario en HOME. Evita glifos Nerd Font, igual que en Debian (Linux de ChromeOS). El navegador y Cloud Shell Editor
+  usuario en HOME. Evita iconos Nerd Font, igual que en Debian (Linux de ChromeOS); Cloud Shell
+  conserva solo las puntas powerline de las cápsulas, que dibuja su terminal xterm.js. El navegador y Cloud Shell Editor
   tienen ajustes propios; no prometas instalar extensiones ni fuentes propias
   allí. [promptTMP.md](promptTMP.md) guía la validación en una sesión real.
 
