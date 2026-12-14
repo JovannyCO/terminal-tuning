@@ -52,7 +52,8 @@ conserva mis preferencias, configuración, autenticación y claves existentes.
    la prueba no lance actualizaciones. Prueba el directorio, una rama de un
    fixture Git, éxito/error del último comando, reloj, historial por prefijo,
    Tab/Shift+Tab y `eza --icons=never` si está activado. Verifica el prompt Bash
-   de respaldo sin glifos privados, además de Starship cuando esté seleccionado.
+   de respaldo sin iconos Nerd Font (solo las puntas de las cápsulas), además de
+   Starship cuando esté seleccionado.
    No consideres una sesión no interactiva como prueba del prompt. Detén la
    instalación si falla una operación necesaria.
 7. Distingue la terminal de la VM de la interfaz web. En Cloud Shell Editor no
@@ -61,7 +62,8 @@ conserva mis preferencias, configuración, autenticación y claves existentes.
    opciones documentadas si tienes acceso a la interfaz. Si no lo tienes,
    indícame los pasos manuales concretos y deja pendiente la comprobación
    visual. Revisa a 80 y 120 columnas la legibilidad, el azul cian `#02BCF9`,
-   las dos líneas del prompt y la ausencia de cuadrados por glifos ausentes.
+   las dos líneas del prompt, las cápsulas redondeadas, el logo de Google Cloud
+   en fastfetch y la ausencia de cuadrados por glifos ausentes.
 8. Entrega un informe breve con entorno, comandos y versiones,
    comprobaciones aprobadas/fallidas y pasos manuales pendientes. Después de
    reconectar o cambiar de VM, vuelve a comprobar las rutas bajo HOME antes

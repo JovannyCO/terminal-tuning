@@ -332,8 +332,7 @@ for comando_instalable in 'devup.sh:devup' 'git-sync.sh:git-sync'; do
     agregar_archivo_al_plan ".local/bin/${comando_instalable#*:}" "$DIRECTORIO_REPOSITORIO/scripts/${comando_instalable%%:*}" 755
 done
 if [[ $activar_extras == true ]]; then
-    variante=''
-    if [[ $perfil == @(cloudshell|debian) ]]; then variante=-sin-glifos; fi
+    case $perfil in debian) variante=-sin-glifos ;; cloudshell) variante=-cloudshell ;; *) variante='' ;; esac
     agregar_archivo_al_plan '.config/starship.toml' "$DIRECTORIO_REPOSITORIO/configs/starship$variante.toml" 644
     agregar_archivo_al_plan '.config/fastfetch/config.jsonc' "$DIRECTORIO_REPOSITORIO/configs/fastfetch$variante.jsonc" 644
 fi

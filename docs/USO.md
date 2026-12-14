@@ -145,7 +145,7 @@ bash setup-cloudshell.sh
 source ~/.bashrc
 ```
 
-El instalador común también lo detecta con `bash setup.sh`. Una instalación nueva selecciona Starship y extras; las reinstalaciones conservan tu elección. Mantiene la inicialización de Google antes de la personalización, hostname `CSE`, fastfetch y eza sin iconos, y `America/Bogota` como zona predeterminada cuando `TZ` no está definida. También el prompt Bash de respaldo evita glifos Nerd Font.
+El instalador común también lo detecta con `bash setup.sh`. Una instalación nueva selecciona Starship y extras; las reinstalaciones conservan tu elección. Mantiene la inicialización de Google antes de la personalización, hostname `CSE`, fastfetch con el logo de Google Cloud, eza sin iconos y `America/Bogota` como zona predeterminada cuando `TZ` no está definida. Starship y el prompt Bash de respaldo usan emojis en lugar de iconos Nerd Font y conservan las cápsulas redondeadas, cuyas puntas dibuja el terminal xterm.js de Cloud Shell Editor.
 
 Los tres binarios se instalan en `~/.local/bin`, con versiones y SHA256 oficiales fijados. Esa descarga está preparada para x86_64 y comprueba todos los archivos antes de instalarlos; conserva ejecutables de usuario existentes. La configuración y los comandos permanecen en HOME. Los temas y fuentes del navegador/editor requieren sus propias opciones: [compatibilidad y límites](COMPATIBILIDAD.md), [prompt de validación real](../promptTMP.md).
 

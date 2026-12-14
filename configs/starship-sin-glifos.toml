@@ -2,12 +2,12 @@
 
 add_newline = true
 
-# Variante sin íconos Nerd Font para terminales con fuentes fijas: Cloud Shell
-# y la Terminal de ChromeOS eligen la fuente de una lista propia, así que
-# cualquier glifo Nerd Font (incluidas las puntas powerline U+E0B4/U+E0B6) se
-# ve como rectángulo, y sus fuentes no cubren bien los medios círculos Unicode
-# (◖ ◗). Se mantienen los colores y la estructura MD3 con bloques rectos; los
-# íconos son emojis estándar.
+# Variante sin íconos Nerd Font para Debian (Linux de ChromeOS): su Terminal
+# elige la fuente de una lista propia, así que cualquier glifo Nerd Font
+# (incluidas las puntas powerline U+E0B4/U+E0B6) se ve como rectángulo, y sus
+# fuentes no cubren bien los medios círculos Unicode (◖ ◗). Se mantienen los
+# colores y la estructura MD3 con bloques rectos; los íconos son emojis
+# estándar. Cloud Shell usa starship-cloudshell.toml.
 format = """
 $os\
 $username\

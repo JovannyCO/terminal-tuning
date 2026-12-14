@@ -57,13 +57,16 @@ __construir_indicador() {
     local entorno_chroot="${debian_chroot:+($debian_chroot) }"
     local etiqueta_directorio='󰉋' etiqueta_reloj='󱑂' separacion_rama=''
     if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
-        # Sin Nerd Font (navegador o Terminal de ChromeOS): bloques rectos y emojis
-        # estándar; sus fuentes tampoco cubren bien los medios círculos (◖ ◗).
+        # Sin Nerd Font (navegador o Terminal de ChromeOS): emojis estándar. En Cloud
+        # Shell las puntas se conservan: su terminal xterm.js las dibuja sin la fuente.
         etiqueta_directorio='📂'
         etiqueta_reloj='🕒'
-        # Sin cápsulas, un espacio separa el directorio de la rama, como de la identidad.
-        separador_izquierdo='' separador_derecho='' separacion_rama=' '
         icono_sistema='' icono_rama='🌿 '
+    fi
+    if [[ ${TUNNING_PROFILE:-} == debian && -z ${CLOUD_SHELL:-} ]]; then
+        # La Terminal de ChromeOS no cubre las puntas ni bien los medios círculos (◖ ◗):
+        # sin cápsulas, un espacio separa el directorio de la rama, como de la identidad.
+        separador_izquierdo='' separador_derecho='' separacion_rama=' '
     fi
 
     # Bloque naranja de identidad.
