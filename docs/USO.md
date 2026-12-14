@@ -75,7 +75,7 @@ Starship activa también los extras. `--prompt bash` conserva los extras previam
 
 El perfil reproduce fuente tamaño 13, peso normal, opacidad 92, acrílico, márgenes `14, 10, 14, 10` y antialiasing `cleartype`. El instalador Linux no modifica Windows Terminal; Microsoft documenta los [esquemas](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes) y la [apariencia por perfil](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-appearance).
 
-En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emulador y selecciónala en sus preferencias. En Debian se usa la variante sin iconos Nerd Font, porque la Terminal de ChromeOS elige la fuente de su propia lista.
+En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emulador y selecciónala en sus preferencias. En Debian se usa la variante sin iconos Nerd Font, porque la Terminal de ChromeOS elige la fuente de su propia lista; sus fuentes Powerline dibujan las puntas de las cápsulas.
 
 ## Git sync
 
