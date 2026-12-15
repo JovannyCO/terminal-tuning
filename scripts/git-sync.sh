@@ -367,7 +367,7 @@ publicar_pr() {
     if [[ -z $issue ]]; then
         titulo=$MENSAJE; [[ $titulo != 'Cambios en la matrix' ]] || titulo="Sincronizar $RAMA hacia $base"
         url=$(gh_ issue create -R "$slug" --title "$titulo" --assignee "$responsable" \
-            --body $'## Criterios de aceptación\n\n- [ ] Cambios de `'"$RAMA"$'` revisados y aceptados.\n')
+            --body "Cambios de \`$RAMA\` hacia \`$base\`. Sin casillas: la fusión del PR es la aceptación.")
         issue=${url##*/}; avisar "Issue #$issue creado: $url"
     else
         asignar "$slug" "$issue" "$responsable"
