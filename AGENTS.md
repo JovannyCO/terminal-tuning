@@ -22,7 +22,9 @@ dependencias siempre de solo lectura. No los inicialices ni cambies su checkout,
 configuración; no ejecutes commit, merge, fetch, push ni PR en ellos.
 `git sync`, `git syncPR` y `git syncPRmerge` procesan el padre conservando el
 SHA ya seleccionado por el usuario, que puede registrarse como gitlink.
-Si se invocan dentro de uno de esos repositorios, deben negarse a modificarlo.
+Si se invocan dentro de uno de ellos como dependencia (por `.brand`, desde una
+subcarpeta o como submódulo), deben negarse; un `__X` se publica solo desde la
+raíz de su propio clon.
 
 ## Antes de cambiar una terminal
 
