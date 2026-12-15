@@ -46,7 +46,8 @@ reales y las llamadas a la acción están disponibles también como texto.
 
 ## Referencias y trazabilidad
 
-Las referencias pertenecen al submódulo privado `JovannyCO/__Brands`, consultado
+Las referencias pertenecen al repositorio privado `JovannyCO/__Brands`, al que `.brand`
+apunta con un enlace simbólico relativo a su clon local; se consultaron
 en el commit `b8427372bff2f254727a31c8fcf0056c27e89b15`. Permanecen intactas:
 
 - Guía: `.brand/README.md` y `.brand/marcas/jovanny-co.md`.
