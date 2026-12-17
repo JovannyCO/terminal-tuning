@@ -25,11 +25,11 @@ git clone -q ssh://git@github.com/prueba/pr.git "$E/pr" 2>/dev/null; cd "$E/pr" 
 echo base > a.txt; git add -A; git commit -qm base; git push -q origin HEAD:main
 git config tunning.responsible revisora; git switch -qc 30-trabajo; echo cambio >> a.txt
 
-seccion '1. syncPR crea issue con casilla y PR listo para revisión que lo cierra'
+seccion '1. syncPR crea issue sin casillas y PR listo para revisión que lo cierra'
 correr --tunning-mode=syncPR "Cambio de prueba"; estado=$?
 afirmar 'termina bien' '[[ $estado == 0 ]]'
 afirmar 'rama publicada' '[[ $(git -C "$GITHUB_FALSO/prueba/pr.git" rev-parse 30-trabajo) == $(git rev-parse HEAD) ]]'
-afirmar 'issue #1 con casilla pendiente' 'grep -q "^- \[ \]" "$GH_ESTADO/1/cuerpo"'
+afirmar 'issue #1 sin casillas: la fusión es la aceptación' '! grep -q "^- \[" "$GH_ESTADO/1/cuerpo" && grep -q "Cambios de .30-trabajo. hacia .main." "$GH_ESTADO/1/cuerpo"'
 afirmar 'PR #2 listo (no borrador) con Closes #1' '[[ $(cat "$GH_ESTADO/2/borrador") == false && $(cat "$GH_ESTADO/2/cuerpo") == "Closes #1" ]] && en_log "pr create .*--draft=false" && grep -q "PR #2 creado:" "$E/salida.log"'
 afirmar 'título del PR = asunto del commit' '[[ $(cat "$GH_ESTADO/2/titulo") == "$(git log -1 --format=%s --no-merges)" ]] && grep -Eq "^[^@ ]+@[^ ]+ [0-9]{1,2}[a-z]+[0-9]{2}:[0-9]{2} - Cambio de prueba$" "$GH_ESTADO/2/titulo"'
 afirmar 'syncPR pide la revisión al responsable y no le asigna el PR' 'en_log "pulls/2/requested_reviewers -f reviewers\[\]=revisora" && ! en_log "issues/2/assignees" && grep -q "Revisión del PR #2 pedida a revisora" "$E/salida.log"'
@@ -57,9 +57,10 @@ afirmar 'syncPRmerge se detiene sin fusionar' '[[ $estado != 0 ]] && ! en_log "p
 rm -f "$GH_ESTADO/falla-cierres"
 
 seccion '3. syncPRmerge muestra las casillas pendientes y no fusiona'
+printf -- '- [ ] Criterio del issue\n' > "$GH_ESTADO/1/cuerpo"
 lineas=$(wc -l < "$GH_ESTADO/log"); correr --tunning-mode=syncPRmerge; estado=$?
 afirmar 'se detiene' '[[ $estado != 0 ]]'
-afirmar 'muestra la casilla' 'grep -q "El issue #1 tiene casillas pendientes:" "$E/salida.log" && grep -q "\- \[ \] Cambios de .30-trabajo. revisados" "$E/salida.log"'
+afirmar 'muestra la casilla' 'grep -q "El issue #1 tiene casillas pendientes:" "$E/salida.log" && grep -q "\- \[ \] Criterio del issue" "$E/salida.log"'
 afirmar 'ni ready ni merge ni revisión' '! tail -n +"$((lineas+1))" "$GH_ESTADO/log" | grep -q "pr ready\|pr merge\|requested_reviewers"'
 
 seccion '4. Issues cerrados se ignoran; sin terminal un borrador se detiene'

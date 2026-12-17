@@ -99,7 +99,8 @@ que `git syncPR` te pida la revisión en lugar de crear el PR a tu nombre,
 configura una [App de los PR](GIT-PR.md#app-de-los-pr).
 
 `.brand` y los repositorios `__X` (no los kits `___X`) son de solo lectura: el
-alias no los recorre ni modifica y el padre registra su SHA tal como esté.
+alias no los recorre ni modifica y el padre registra su SHA tal como esté. Un
+`__X` se publica solo desde la raíz de su propio clon.
 
 Las comprobaciones son los valores de `tunning.test` o, sin ellos,
 `bash scripts/verify.sh` si existe:

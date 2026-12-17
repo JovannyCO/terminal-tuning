@@ -12,7 +12,7 @@ syncPR prepara issue y PR listos para revisión (con tunning.prApp, una GitHub A
 los crea y el responsable los revisa); syncPRmerge además fusiona los PR listos cuyo issue no tenga
 casillas pendientes. syncPRlist muestra, con su URL, los PR abiertos de tus
 repositorios y aquellos en los que eres autor, asignado o revisor; los de bots
-(Dependabot…) se cuentan aparte y --bots los muestra. .brand y __X son de solo lectura.
+(Dependabot…) se cuentan aparte y --bots los muestra. .brand y __X son de solo lectura; un __X se publica desde la raíz de su clon.
 Comprobaciones: tunning.test (varios valores) o bash scripts/verify.sh.
 --staged confirma solo lo preparado y los submódulos que avanzaron. --descripcion (agentes
 de IA) deja en el PR el resumen de lo que confirmó la ejecución.
@@ -94,6 +94,11 @@ rotulo() { if [[ $1 == "$RAIZ" ]]; then printf .; else printf '%s' "${1#"$RAIZ"/
 avisar() { printf '=> [%s] %s\n' "$(rotulo "$REPO")" "$1"; }
 detener() { fallar "[$(rotulo "$REPO")] $1"; }
 es_solo_lectura() { local nombre=${1##*/}; [[ $nombre == .brand || $nombre =~ ^__[^_] ]]; }
+# Un __X se publica solo desde la raíz de su propio clon. Como dependencia no: por .brand (el PWD lógico lo
+# conserva; desde una subcarpeta el alias pasa a la raíz física y deja GIT_PREFIX) ni como submódulo de otro repo.
+es_dependencia() {
+    [[ /${PWD#/}/ == */.brand/* || -n ${GIT_PREFIX-} || -n $(git rev-parse --show-superproject-working-tree) ]]
+}
 # Rutas de los submódulos registrados en el índice, separadas por NUL.
 submodulos() { git -C "$1" ls-files -z --stage | grep -z '^160000 ' | while IFS= read -r -d '' e; do printf '%s\0' "${e#*$'\t'}"; done; }
 
@@ -362,7 +367,7 @@ publicar_pr() {
     if [[ -z $issue ]]; then
         titulo=$MENSAJE; [[ $titulo != 'Cambios en la matrix' ]] || titulo="Sincronizar $RAMA hacia $base"
         url=$(gh_ issue create -R "$slug" --title "$titulo" --assignee "$responsable" \
-            --body $'## Criterios de aceptación\n\n- [ ] Cambios de `'"$RAMA"$'` revisados y aceptados.\n')
+            --body "Cambios de \`$RAMA\` hacia \`$base\`. Sin casillas: la fusión del PR es la aceptación.")
         issue=${url##*/}; avisar "Issue #$issue creado: $url"
     else
         asignar "$slug" "$issue" "$responsable"
@@ -430,7 +435,9 @@ sincronizar() {
     [[ $MODO != syncPRmerge ]] || fusionar_pr
 }
 
-! es_solo_lectura "$RAIZ" || fallar 'Repositorio de solo lectura (.brand o __X): no se sincroniza.'
+if es_solo_lectura "$RAIZ" && es_dependencia; then
+    fallar 'Repositorio de solo lectura (.brand o __X como dependencia): no se sincroniza. Un __X se publica desde la raíz de su propio clon.'
+fi
 recorrer "$RAIZ"
 identidad
 [[ $MODO == sync ]] || autenticar_gh

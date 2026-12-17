@@ -53,7 +53,8 @@ Cada repositorio, empezando por los submódulos más profundos, sigue estos paso
 
 `.brand` y los repositorios `__X` (no `___X`) son de solo lectura: no se recorren
 ni se modifican, y el padre registra su SHA tal como esté. Dentro de uno de
-ellos, el alias se niega. Un submódulo con HEAD separado y sin cambios se omite;
+ellos como dependencia (por `.brand`, desde una subcarpeta o como submódulo), el
+alias se niega; un `__X` se publica solo desde la raíz de su propio clon. Un submódulo con HEAD separado y sin cambios se omite;
 si tiene cambios, el alias pide una rama nueva. Los submódulos sin clonar se omiten.
 
 ## PR
@@ -63,8 +64,9 @@ En cada repositorio con remoto en github.com y commits frente a su base:
 - **Base:** `tunning.prBase` o la rama predeterminada en GitHub. Si la rama
   activa es la base, el alias pide una rama nueva antes de confirmar nada.
 - **Issue:** el de `--issue` (solo en el repositorio raíz), si no el de
-  `tunning.issue`, si no el que cierra el PR abierto, y si no uno nuevo con una
-  casilla pendiente.
+  `tunning.issue`, si no el que cierra el PR abierto, y si no uno nuevo sin
+  casillas: la fusión del PR es la aceptación, así que ningún issue que crea el
+  alias queda cerrado con casillas sin marcar.
 - **Título:** el asunto del commit de esa ejecución, `usuario@equipo
   12diciembre06:20 - mensaje`. Sin commit, la misma firma con el mensaje o, si es
   el predeterminado, con el título del issue.

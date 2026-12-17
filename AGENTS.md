@@ -10,8 +10,10 @@ ambos propósitos, la atribución MIT y los dos roles al modificar la portada.
 
 Marca: **Jovanny.CO**. Para crear o actualizar imágenes de Markdown, aplica
 `.brand/README.md` y `.brand/marcas/jovanny-co.md` leyendo las referencias ya
-disponibles. El usuario administra el acceso a `JovannyCO/__Brands`. La instalación
-y las comprobaciones normales del consumidor no requieren esas referencias.
+disponibles. `.brand` es un enlace simbólico relativo, guardado en el repo, al clon
+de `JovannyCO/__Brands`, cuyo acceso administra el usuario: sin ese clon, el enlace
+queda roto. La instalación y las comprobaciones normales del consumidor no
+requieren esas referencias.
 Limita la aplicación de la marca a las imágenes y documentos solicitados;
 los Markdown existentes conservan su alcance. Excluye submódulos, dependencias
 y archivos generados. Conserva intactos los originales de referencia de `.brand`
@@ -22,7 +24,9 @@ dependencias siempre de solo lectura. No los inicialices ni cambies su checkout,
 configuración; no ejecutes commit, merge, fetch, push ni PR en ellos.
 `git sync`, `git syncPR` y `git syncPRmerge` procesan el padre conservando el
 SHA ya seleccionado por el usuario, que puede registrarse como gitlink.
-Si se invocan dentro de uno de esos repositorios, deben negarse a modificarlo.
+Si se invocan dentro de uno de ellos como dependencia (por `.brand`, desde una
+subcarpeta o como submódulo), deben negarse; un `__X` se publica solo desde la
+raíz de su propio clon.
 
 ## Antes de cambiar una terminal
 

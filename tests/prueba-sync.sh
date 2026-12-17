@@ -7,6 +7,8 @@ E=$(mktemp -d /tmp/tunning-prueba-sync.XXXXXX)
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always GIT_CONFIG_KEY_1=commit.gpgsign GIT_CONFIG_VALUE_1=false
 # Configuración global aislada: tu ~/.gitconfig no entra en la prueba.
 export GIT_CONFIG_GLOBAL=$E/gitconfig GIT_CONFIG_NOSYSTEM=1
+# Un alias ejecutado desde una subcarpeta exporta GIT_PREFIX: no debe alcanzar a los sync de la prueba.
+unset GIT_PREFIX
 printf '[user]\n\tname = Persona Prueba\n\temail = prueba@example.invalid\n' > "$GIT_CONFIG_GLOBAL"
 ok=0 mal=0
 SECCION=''
@@ -152,6 +154,20 @@ afirmar 'con terminal confirma en la rama nueva, no en main' '[[ $(git -C "$E/ba
 
 seccion '18. Sin terminal git no pide credenciales'
 afirmar 'GIT_TERMINAL_PROMPT=0 en modo no interactivo' 'grep -q "export GIT_TERMINAL_PROMPT=0" "$SYNC"'
+
+seccion '19. Un __X se publica desde la raíz de su propio clon, nunca como dependencia'
+git clone -q "$E/__Marca.git" "$E/propio/__Marca" 2>/dev/null; git -C "$E/propio/__Marca" switch -qc trabajo
+mkdir -p "$E/consumidor"; ln -s ../propio/__Marca "$E/consumidor/.brand"
+echo propio >> "$E/propio/__Marca/__Marca.txt"
+sync "$E/consumidor/.brand" --tunning-mode=sync "por-brand"; estado=$?
+afirmar 'por .brand se niega' '[[ $estado != 0 ]] && grep -q "solo lectura" "$E/salida.log"'
+GIT_PREFIX=sub/ sync "$E/propio/__Marca" --tunning-mode=sync "subcarpeta"; estado=$?
+afirmar 'desde una subcarpeta (GIT_PREFIX del alias) se niega' '[[ $estado != 0 ]] && grep -q "solo lectura" "$E/salida.log"'
+sync "$E/propio/__Marca" --tunning-mode=sync "propio"; estado=$?
+afirmar 'desde su raíz publica' '[[ $estado == 0 && $(punta __Marca trabajo) == $(git -C "$E/propio/__Marca" rev-parse HEAD) ]]'
+echo pr >> "$E/propio/__Marca/__Marca.txt"
+PATH=$E/bin:$PATH sync "$E/propio/__Marca" --tunning-mode=syncPR "propio-pr"; estado=$?
+afirmar 'syncPR desde su raíz pasa la compuerta y publica' '[[ $estado == 0 && $(punta __Marca trabajo) == $(git -C "$E/propio/__Marca" rev-parse HEAD) ]] && ! grep -q "solo lectura" "$E/salida.log"'
 
 if ((mal)); then printf '%s: %s OK, %s fallos. Fixture: %s\n' "${0##*/}" "$ok" "$mal" "$E"; exit 1; fi
 rm -rf -- "$E"; printf '%s: %s OK.\n' "${0##*/}" "$ok"
