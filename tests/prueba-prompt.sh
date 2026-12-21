@@ -44,15 +44,16 @@ afirmar 'un prompt antiguo del .bashrc (gancho que reescribe PS1) no tapa el ind
 punta_izq=$'\xee\x82\xb6' punta_der=$'\xee\x82\xb4'
 solo_puntas() { [[ $(LC_ALL=C.UTF-8 grep -oP '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]' | LC_ALL=C sort -u | tr -d '\n') == "$punta_der$punta_izq" ]]; }
 # Render del indicador Bash en el perfil debian, dentro de un repo Git.
-git init -q "$T/repo" && git -C "$T/repo" -c user.name=x -c user.email=x@x commit -q --allow-empty -m x
+git init -q -b master "$T/repo" && git -C "$T/repo" -c user.name=x -c user.email=x@x commit -q --allow-empty -m x
 sesion 'cd ~/repo' 'COLUMNS=80 __construir_indicador; printf "%s" "$__indicador_tunning_renderizado" | sed $'"'"'s/\001[^\002]*\002//g; s/\x1b\[[0-9;]*m//g'"'"' > ~/render'
 afirmar 'solo las puntas redondeadas como glifos privados, sin medios círculos' 'solo_puntas < "$T/render" && ! grep -q "[◖◗]" "$T/render"'
 afirmar 'identidad separada del directorio; directorio y rama unidos' 'grep -qF "yo@equipo $punta_der $punta_izq 📂 ~/repo $punta_der$punta_izq 🌿 master" "$T/render"'
 afirmar 'reloj al final de la primera línea y ╰ ❯ en la segunda' 'head -1 "$T/render" | grep -qE "─$punta_izq 🕒 [0-9]{2}:[0-9]{2} $punta_der\$" && sed -n 2p "$T/render" | grep -qx "╰ ❯ "'
-# Diseño de referencia byte a byte: Nerd Font (WSL y Ubuntu) y cápsulas con emojis (Debian y Cloud Shell),
+# Diseño de referencia byte a byte: Nerd Font (TUNNING_ICONOS=nerd o ausente en WSL y Ubuntu) y cápsulas con emojis
+# (Debian, Cloud Shell y TUNNING_ICONOS=emoji),
 # con hora, usuario y ancho fijos. Si cambias el diseño a propósito, copia aquí la huella que muestra el fallo.
 render() {
-    env -i HOME="$T/referencia" PATH=/usr/bin:/bin TERM=xterm-256color LC_ALL=C.UTF-8 USER=yo TUNNING_EQUIPO=equipo TUNNING_PROFILE="$1" \
+    env -i HOME="$T/referencia" PATH=/usr/bin:/bin TERM=xterm-256color LC_ALL=C.UTF-8 USER=yo TUNNING_EQUIPO=equipo TUNNING_PROFILE="$1" TUNNING_ICONOS="${2:-}" \
         bash -c 'date() { echo 07:47; }; cd "$HOME/repo"; . "$1"; COLUMNS=100; __construir_indicador; printf "%s" "$__indicador_tunning_renderizado"' _ "$REPO/configs/prompt-bash.sh"
 }
 git init -q -b trabajo "$T/referencia/repo" && git -C "$T/referencia/repo" -c user.name=x -c user.email=x@x -c commit.gpgsign=false commit -q --allow-empty -m x
@@ -63,6 +64,24 @@ for par in 'wsl 4322af736a484ee9c78bd137541910721302aa9c27cb05ae99a1b17d8625a4ad
     afirmar "prompt $perfil idéntico al de referencia (huella actual: $obtenido)" '[[ $obtenido == "$esperado" ]]'
 done
 afirmar 'Cloud Shell: solo las puntas redondeadas como glifos privados' 'render cloudshell | solo_puntas'
+# WSL con TUNNING_ICONOS=emoji (su valor predeterminado): las mismas cápsulas con emojis que Debian y Cloud Shell.
+afirmar 'WSL con emojis: idéntico a Debian y Cloud Shell' '[[ $(render wsl emoji | sha256sum | cut -d " " -f 1) == ff3b049032b2a3fc8cd840efbbb7307f2d58d13dbf5c8a18b2e71c09043c6121 ]]'
+afirmar 'Debian ignora TUNNING_ICONOS=nerd: su terminal no tiene Nerd Font' '[[ $(render debian nerd | sha256sum | cut -d " " -f 1) == ff3b049032b2a3fc8cd840efbbb7307f2d58d13dbf5c8a18b2e71c09043c6121 ]]'
+
+# Preferencia de íconos: predeterminada por perfil y conservada al reinstalar.
+iconos_guardados() { grep -x "export TUNNING_ICONOS=$2" "$T/$1/.config/tunning/settings.sh" >/dev/null; }
+bash "$REPO/setup.sh" --no-packages --profile wsl --target-dir "$T/wsl" >/dev/null 2>&1
+bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/ubuntu" >/dev/null 2>&1
+afirmar 'WSL usa emojis y Ubuntu nativo Nerd Font de forma predeterminada' 'iconos_guardados wsl emoji && iconos_guardados ubuntu nerd && iconos_guardados . emoji'
+bash "$REPO/setup.sh" --no-packages --profile wsl --iconos nerd --extras --target-dir "$T/wsl" >/dev/null 2>&1
+bash "$REPO/setup.sh" --no-packages --profile wsl --target-dir "$T/wsl" >/dev/null 2>&1
+afirmar 'WSL: --iconos nerd se conserva al reinstalar e instala Starship y fastfetch Nerd Font' \
+    'iconos_guardados wsl nerd && cmp -s "$T/wsl/.config/starship.toml" "$REPO/configs/starship.toml" && cmp -s "$T/wsl/.config/fastfetch/config.jsonc" "$REPO/configs/fastfetch.jsonc"'
+bash "$REPO/setup.sh" --no-packages --profile wsl --iconos=emoji --target-dir "$T/wsl" >/dev/null 2>&1
+afirmar 'WSL con emojis instala Starship y fastfetch sin glifos' \
+    'iconos_guardados wsl emoji && cmp -s "$T/wsl/.config/starship.toml" "$REPO/configs/starship-sin-glifos.toml" && cmp -s "$T/wsl/.config/fastfetch/config.jsonc" "$REPO/configs/fastfetch-sin-glifos.jsonc"'
+afirmar 'Debian y Cloud Shell rechazan --iconos nerd; un valor inválido se rechaza' \
+    '! bash "$REPO/setup.sh" --no-packages --profile debian --iconos nerd --target-dir "$T/rechazo" >/dev/null 2>&1 && ! bash "$REPO/setup.sh" --no-packages --profile cloudshell --iconos nerd --target-dir "$T/rechazo" >/dev/null 2>&1 && ! bash "$REPO/setup.sh" --no-packages --profile wsl --iconos x --target-dir "$T/rechazo" >/dev/null 2>&1 && [[ ! -e $T/rechazo/.bashrc ]]'
 
 # Variantes de Starship y fastfetch que instala cada perfil sin Nerd Font.
 bash "$REPO/setup.sh" --no-packages --profile debian --extras --target-dir "$T/debian-extras" >/dev/null 2>&1
