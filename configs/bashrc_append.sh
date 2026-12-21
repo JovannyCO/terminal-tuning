@@ -59,8 +59,8 @@ alias -- -='cd -'
 # ── Aliases: listado de archivos (eza) ───────────────────────────────────
 # Cloud Shell y la Terminal de ChromeOS (perfil debian) eligen la fuente de
 # una lista propia, sin Nerd Font: con --icons=always todo se vería con
-# rectángulos. Ahí se desactivan los íconos; WSL2 y Ubuntu los conservan.
-if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
+# rectángulos. Ahí, y con TUNNING_ICONOS=emoji, se desactivan los íconos.
+if [[ ${TUNNING_ICONOS:-} == emoji || ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
     ICONOS_EZA='never'
 else
     ICONOS_EZA='always'

@@ -11,7 +11,7 @@
 
 CIAN='\033[0;36m'; VERDE='\033[0;32m'; AMARILLO='\033[1;33m'; ROJO='\033[0;31m'; TENUE='\033[2m'; RESTABLECER_COLOR='\033[0m'
 # Cloud Shell y la Terminal de ChromeOS (perfil debian) no tienen Nerd Font.
-ICONO=$'\xf3\xb0\x9a\xb0'; [[ ${TUNNING_PROFILE:-} != @(cloudshell|debian) && -z ${CLOUD_SHELL:-} ]] || ICONO='↻'
+ICONO=$'\xf3\xb0\x9a\xb0'; [[ ${TUNNING_ICONOS:-} != emoji && ${TUNNING_PROFILE:-} != @(cloudshell|debian) && -z ${CLOUD_SHELL:-} ]] || ICONO='↻'
 
 set -uo pipefail
 

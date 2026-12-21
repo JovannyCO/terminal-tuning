@@ -14,10 +14,11 @@ __estado_git_md3() {
     fi
 
     # Glifos Nerd Font escritos como bytes UTF-8: algunas herramientas eliminan
-    # el área de uso privado y dejaban cadenas vacías. Cloud Shell y Debian (ChromeOS) usan Unicode estándar.
+    # el área de uso privado y dejaban cadenas vacías. Con TUNNING_ICONOS=emoji (WSL, Cloud Shell y
+    # Debian de ChromeOS de forma predeterminada) se usa Unicode estándar.
     local icono_preparado=$'\xef\x80\x8c' icono_modificado=$'\xef\x81\x84' icono_sin_seguimiento=$'\xef\x84\xa8'
     local icono_adelantado=$'\xef\x81\xa2' icono_atrasado=$'\xef\x81\xa3'
-    if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
+    if [[ ${TUNNING_ICONOS:-} == emoji || ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
         icono_preparado='+' icono_modificado='~' icono_sin_seguimiento='?'
         icono_adelantado='↑' icono_atrasado='↓'
     fi
@@ -56,9 +57,10 @@ __construir_indicador() {
     local usuario=${USER} equipo=${TUNNING_EQUIPO:-${HOSTNAME%%.*}} directorio="${PWD/#$HOME/\~}"
     local entorno_chroot="${debian_chroot:+($debian_chroot) }"
     local etiqueta_directorio='󰉋' etiqueta_reloj='󱑂'
-    if [[ ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
-        # Sin Nerd Font (navegador o Terminal de ChromeOS): emojis estándar. Las puntas
-        # se conservan: xterm.js (Cloud Shell) y las fuentes Powerline de ChromeOS las dibujan.
+    if [[ ${TUNNING_ICONOS:-} == emoji || ${TUNNING_PROFILE:-} == @(cloudshell|debian) || -n ${CLOUD_SHELL:-} ]]; then
+        # Sin Nerd Font (Windows Terminal sin esa fuente, navegador o Terminal de ChromeOS): emojis
+        # estándar. Las puntas se conservan: Cascadia (Windows Terminal), xterm.js (Cloud Shell) y
+        # las fuentes Powerline de ChromeOS las dibujan.
         etiqueta_directorio='📂'
         etiqueta_reloj='🕒'
         icono_sistema='' icono_rama='🌿 '

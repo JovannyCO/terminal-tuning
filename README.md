@@ -40,7 +40,7 @@ bash setup.sh
 source ~/.bashrc
 ```
 
-El instalador detecta Ubuntu/WSL2, Debian o Cloud Shell. Ubuntu, WSL2 y Debian utilizan el prompt Bash; Debian y Cloud Shell, sin iconos Nerd Font, porque sus terminales eligen la fuente de una lista propia. Los comandos quedan instalados en tu usuario y siguen funcionando aunque muevas el checkout.
+El instalador detecta Ubuntu/WSL2, Debian o Cloud Shell. Ubuntu, WSL2 y Debian utilizan el prompt Bash. WSL2, Debian y Cloud Shell muestran por defecto cápsulas con emojis, sin iconos Nerd Font, que se ven con la fuente predeterminada de su terminal; en WSL2 puedes elegir `--iconos nerd` si instalas esa fuente en Windows. Los comandos quedan instalados en tu usuario y siguen funcionando aunque muevas el checkout.
 
 Si ya tienes las dependencias, puedes inspeccionar los cambios antes de aplicarlos:
 

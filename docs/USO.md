@@ -40,7 +40,7 @@ bash setup.sh --no-packages --dry-run
 
 El instalador prepara y valida todo en un directorio temporal antes de escribir, y reemplaza cada archivo de forma atómica. Si falla una escritura, devuelve los ya escritos a su versión anterior. No guarda respaldos: los archivos instalados salen de este repositorio, y en `.bashrc` y `.gitconfig` solo cambian el bloque de Terminal Tuning y los alias `sync*`. Una reinstalación sin cambios no duplica bloques ni crea nuevos respaldos. Los marcadores incompletos de `.bashrc` provocan un error antes de modificar la configuración.
 
-Sin opciones nuevas conserva el prompt y los extras de `settings.sh`; la detección del entorno sigue siendo automática. El instalador lee únicamente preferencias literales conocidas, sin ejecutar ese archivo, y se detiene si contiene una configuración inválida. Las opciones explícitas cambian la selección.
+Sin opciones nuevas conserva el prompt, los íconos y los extras de `settings.sh`; la detección del entorno sigue siendo automática. El instalador lee únicamente preferencias literales conocidas, sin ejecutar ese archivo, y se detiene si contiene una configuración inválida. Las opciones explícitas cambian la selección.
 
 `--target-dir /tmp/tunning-prueba --no-packages` prepara una instalación aislada sin cambiar `HOME`. Sirve para inspeccionar archivos; no activa esa configuración en tu sesión.
 
@@ -65,17 +65,29 @@ bash setup.sh --extras
 bash setup.sh --prompt starship
 ```
 
+### Íconos del prompt
+
+`--iconos emoji` (predeterminado en WSL, Debian y Cloud Shell) dibuja las cápsulas con 📂, 🌿 y 🕒, sin iconos Nerd Font: se ven con la fuente predeterminada de Windows Terminal (Cascadia), que también dibuja las puntas redondeadas. `--iconos nerd` (predeterminado en Ubuntu nativo) muestra el logo del sistema y los iconos Nerd Font en el prompt, Starship, fastfetch, eza y `devup`; requiere esa fuente en el emulador. Sin la fuente, los iconos aparecen como `�`. La elección se guarda en `settings.sh` y se conserva al reinstalar. Debian y Cloud Shell solo admiten `emoji`.
+
+```bash
+bash setup.sh --no-packages --iconos nerd   # tras instalar la Nerd Font
+bash setup.sh --no-packages --iconos emoji
+```
+
 Starship activa también los extras. `--prompt bash` conserva los extras previamente activados. Para volver a Bash sin extras: `bash setup.sh --no-packages --prompt bash --no-extras`. Desactivar extras conserva sus binarios y archivos de configuración; deja de activarlos al abrir la terminal.
 
 ### Windows Terminal
 
+El prompt con emojis funciona sin pasos adicionales. Para la apariencia completa de la terminal de referencia:
+
 1. Instala **JetBrainsMono Nerd Font Mono** en **Windows** desde [Nerd Fonts v3.4.0](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.4.0).
 2. En el `settings.json` de Windows Terminal, añade el objeto interior `Material MD3` de [configs/windows_terminal_scheme.json](../configs/windows_terminal_scheme.json) al array `schemes`.
 3. Añade las propiedades de [configs/windows_terminal_profile.json](../configs/windows_terminal_profile.json) al perfil `Ubuntu-26.04`, conservando sus campos de identificación. También puedes aplicarlas a `profiles.defaults` si quieres esa apariencia en todos los perfiles.
+4. Para ver los iconos Nerd Font, ejecuta `bash setup.sh --no-packages --iconos nerd`.
 
 El perfil reproduce fuente tamaño 13, peso normal, opacidad 92, acrílico, márgenes `14, 10, 14, 10` y antialiasing `cleartype`. El instalador Linux no modifica Windows Terminal; Microsoft documenta los [esquemas](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes) y la [apariencia por perfil](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-appearance).
 
-En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emulador y selecciónala en sus preferencias. En Debian se usa la variante sin iconos Nerd Font, porque la Terminal de ChromeOS elige la fuente de su propia lista; sus fuentes Powerline dibujan las puntas de las cápsulas.
+En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emulador y selecciónala en sus preferencias, o usa `--iconos emoji`. En Debian se usa la variante sin iconos Nerd Font, porque la Terminal de ChromeOS elige la fuente de su propia lista; sus fuentes Powerline dibujan las puntas de las cápsulas.
 
 ## Git sync
 

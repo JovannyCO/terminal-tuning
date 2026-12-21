@@ -11,7 +11,7 @@ apariencia de cada emulador y editor también depende de su interfaz.
 
 | Entorno | Se automatiza | Paso del usuario | Estado de validación |
 |---|---|---|---|
-| Ubuntu 26.04 sobre WSL2 | Prompt Bash, atajos, comandos y preferencias | Fuente y perfil en Windows Terminal; configuración de WSL | Instalación en el equipo de referencia y pruebas aisladas; distribución nueva pendiente |
+| Ubuntu 26.04 sobre WSL2 | Prompt Bash con cápsulas y emojis (iconos Nerd Font con `--iconos nerd`), atajos, comandos y preferencias | Perfil en Windows Terminal; Nerd Font en Windows solo para `--iconos nerd`; configuración de WSL | Instalación en el equipo de referencia y pruebas aisladas; distribución nueva pendiente |
 | Ubuntu 26.04 | Los mismos componentes; extras opcionales desde APT | Elegir fuente y colores en el emulador | Pruebas del instalador; revisión visual del emulador pendiente |
 | Debian 13 (Linux de ChromeOS) | Prompt con cápsulas y emojis, sin iconos Nerd Font, comandos y preferencias; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)): recarga de `.bashrc` y fastfetch; puntas redondeadas U+E0B4/U+E0B6 comprobadas en su Terminal |
 | Google Cloud Shell x86_64 | Inicialización de Google, Starship y extras en HOME, cápsulas con emojis sin iconos Nerd Font, logo de Google Cloud, Bash de respaldo | Tema/fuente disponibles en la interfaz; validación con promptTMP | Instalada en una sesión real de Cloud Shell Editor; cápsulas, logo y persistencia tras reconectar pendientes de revisión |
