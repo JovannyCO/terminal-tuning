@@ -74,8 +74,9 @@ mostrar_ayuda() {
 Uso: bash setup.sh [opciones]
   --profile auto|wsl|ubuntu|debian|cloudshell  Detectar el entorno (predeterminado: auto).
   --prompt bash|starship              Seleccionar el indicador de la terminal.
-  --iconos emoji|nerd                 Íconos del prompt; nerd requiere una Nerd Font en el
-                                     emulador (predeterminado: emoji, salvo Ubuntu nativo).
+  --iconos emoji|nerd                 Fijar los íconos del prompt. Sin la opción: nerd cuando
+                                     JetBrainsMono Nerd Font queda lista (se instala con los
+                                     paquetes en WSL y Ubuntu) y emoji si no.
   --extras                           Activar eza y fastfetch además de Starship.
   --no-extras                        Desactivar extras; requiere el indicador Bash.
   --no-packages                      Solo instalar configuración y comandos.
@@ -203,7 +204,7 @@ leer_preferencias_guardadas() {
         valor=${palabras[0]#*=}
         case "$clave=$valor" in
             TUNNING_PROFILE=*) continue ;; # El perfil siempre se detecta: el guardado no cuenta.
-            TUNNING_PROMPT=bash|TUNNING_PROMPT=starship|TUNNING_EXTRAS=true|TUNNING_EXTRAS=false|TUNNING_ICONOS=emoji|TUNNING_ICONOS=nerd) ;;
+            TUNNING_PROMPT=bash|TUNNING_PROMPT=starship|TUNNING_EXTRAS=true|TUNNING_EXTRAS=false|TUNNING_ICONOS=emoji|TUNNING_ICONOS=nerd|TUNNING_ICONOS_ORIGEN=auto|TUNNING_ICONOS_ORIGEN=usuario) ;;
             *) detener_con_error "$ruta_archivo:$numero_linea: preferencia desconocida o inválida." ;;
         esac
         [[ ! -v preferencias_guardadas[$clave] ]] || detener_con_error "$ruta_archivo:$numero_linea: preferencia repetida."
@@ -322,18 +323,26 @@ if [[ $indicador_terminal == starship && $extras_solicitados == false ]]; then
     detener_con_error 'Starship requiere extras. Para desactivarlos usa --prompt bash --no-extras.'
 fi
 activar_extras=${extras_solicitados:-${preferencias_guardadas[TUNNING_EXTRAS]:-false}}
-# Los íconos Nerd Font exigen esa fuente en el emulador, y el instalador no la configura:
-# Windows Terminal trae Cascadia, que dibuja las puntas de las cápsulas pero no los íconos.
-# Cloud Shell y la Terminal de ChromeOS eligen la fuente de una lista propia: siempre emoji.
+# Íconos Nerd Font solo con la fuente lista: Windows Terminal trae Cascadia, que dibuja las
+# puntas de las cápsulas pero no los íconos. Al instalar paquetes, WSL y Ubuntu reciben
+# JetBrainsMono Nerd Font (en Windows y su Terminal, o en ~/.local/share/fonts). Una elección
+# con --iconos se conserva; la automática se recalcula en cada instalación. Cloud Shell y la
+# Terminal de ChromeOS eligen la fuente de una lista propia: siempre emoji.
+instalar_fuente=false
 if [[ $perfil == @(cloudshell|debian) ]]; then
     [[ $iconos_solicitados != nerd ]] || detener_con_error "--iconos nerd no está disponible en $perfil: su terminal no ofrece Nerd Font."
-    iconos_prompt=emoji
+    iconos_prompt=emoji iconos_origen=auto
+elif [[ -n $iconos_solicitados ]]; then
+    iconos_prompt=$iconos_solicitados iconos_origen=usuario
+elif [[ ${preferencias_guardadas[TUNNING_ICONOS_ORIGEN]:-} == usuario && -n ${preferencias_guardadas[TUNNING_ICONOS]:-} ]]; then
+    iconos_prompt=${preferencias_guardadas[TUNNING_ICONOS]} iconos_origen=usuario
 else
-    iconos_prompt=${iconos_solicitados:-${preferencias_guardadas[TUNNING_ICONOS]:-}}
-    if [[ -z $iconos_prompt ]]; then
-        if [[ $perfil == ubuntu ]]; then iconos_prompt=nerd; else iconos_prompt=emoji; fi
-    fi
+    iconos_origen=auto
+    if bash "$DIRECTORIO_REPOSITORIO/scripts/install-nerd-font.sh" comprobar "$perfil" "$directorio_destino" 2>/dev/null; then iconos_prompt=nerd;
+    elif [[ $omitir_paquetes != true ]]; then iconos_prompt=nerd instalar_fuente=true;
+    else iconos_prompt=emoji; fi
 fi
+if [[ $iconos_prompt == nerd && $omitir_paquetes != true ]]; then instalar_fuente=true; fi
 if [[ $indicador_terminal == starship ]]; then activar_extras=true; fi
 if [[ $perfil == cloudshell && $activar_extras == true && -n $destino_solicitado && $omitir_paquetes != true ]]; then
     detener_con_error 'Para preparar otro destino Cloud Shell usa --no-packages.'
@@ -341,25 +350,32 @@ fi
 directorio_preparacion=$(mktemp -d /tmp/tunning-install.XXXXXX)
 preparar_archivo_bashrc "$directorio_destino/.bashrc"
 preparar_configuracion_git "$directorio_destino/.gitconfig"
-printf 'export TUNNING_PROFILE=%s\nexport TUNNING_PROMPT=%s\nexport TUNNING_EXTRAS=%s\nexport TUNNING_ICONOS=%s\n' "$perfil" "$indicador_terminal" "$activar_extras" "$iconos_prompt" > "$directorio_preparacion/settings.sh"
-agregar_archivo_al_plan '.config/tunning/settings.sh' "$directorio_preparacion/settings.sh" 644
-for ruta_archivo in bashrc_append.sh prompt-bash.sh; do
-    agregar_archivo_al_plan ".config/tunning/$ruta_archivo" "$DIRECTORIO_REPOSITORIO/configs/$ruta_archivo" 644
-done
-for comando_instalable in 'devup.sh:devup' 'git-sync.sh:git-sync'; do
-    agregar_archivo_al_plan ".local/bin/${comando_instalable#*:}" "$DIRECTORIO_REPOSITORIO/scripts/${comando_instalable%%:*}" 755
-done
-if [[ $activar_extras == true ]]; then
-    variante=''
-    if [[ $iconos_prompt == emoji ]]; then variante=-sin-glifos; fi
-    agregar_archivo_al_plan '.config/starship.toml' "$DIRECTORIO_REPOSITORIO/configs/starship$variante.toml" 644
-    # Cloud Shell muestra el logo de Google Cloud en lugar del de su VM Ubuntu.
-    if [[ $perfil == cloudshell ]]; then variante=-cloudshell; fi
-    agregar_archivo_al_plan '.config/fastfetch/config.jsonc' "$DIRECTORIO_REPOSITORIO/configs/fastfetch$variante.jsonc" 644
-fi
-# Activar los puntos de entrada cuando sus archivos de destino ya existen.
-agregar_archivo_al_plan '.gitconfig' "$directorio_preparacion/gitconfig" 600
-agregar_archivo_al_plan '.bashrc' "$directorio_preparacion/bashrc" 644
+# El plan depende de los íconos: se rehace si la fuente no queda lista.
+planificar_instalacion() {
+    local ruta_archivo comando_instalable variante
+    rutas_destino=() archivos_origen=() permisos=()
+    printf 'export TUNNING_PROFILE=%s\nexport TUNNING_PROMPT=%s\nexport TUNNING_EXTRAS=%s\nexport TUNNING_ICONOS=%s\nexport TUNNING_ICONOS_ORIGEN=%s\n' \
+        "$perfil" "$indicador_terminal" "$activar_extras" "$iconos_prompt" "$iconos_origen" > "$directorio_preparacion/settings.sh"
+    agregar_archivo_al_plan '.config/tunning/settings.sh' "$directorio_preparacion/settings.sh" 644
+    for ruta_archivo in bashrc_append.sh prompt-bash.sh; do
+        agregar_archivo_al_plan ".config/tunning/$ruta_archivo" "$DIRECTORIO_REPOSITORIO/configs/$ruta_archivo" 644
+    done
+    for comando_instalable in 'devup.sh:devup' 'git-sync.sh:git-sync'; do
+        agregar_archivo_al_plan ".local/bin/${comando_instalable#*:}" "$DIRECTORIO_REPOSITORIO/scripts/${comando_instalable%%:*}" 755
+    done
+    if [[ $activar_extras == true ]]; then
+        variante=''
+        if [[ $iconos_prompt == emoji ]]; then variante=-sin-glifos; fi
+        agregar_archivo_al_plan '.config/starship.toml' "$DIRECTORIO_REPOSITORIO/configs/starship$variante.toml" 644
+        # Cloud Shell muestra el logo de Google Cloud en lugar del de su VM Ubuntu.
+        if [[ $perfil == cloudshell ]]; then variante=-cloudshell; fi
+        agregar_archivo_al_plan '.config/fastfetch/config.jsonc' "$DIRECTORIO_REPOSITORIO/configs/fastfetch$variante.jsonc" 644
+    fi
+    # Activar los puntos de entrada cuando sus archivos de destino ya existen.
+    agregar_archivo_al_plan '.gitconfig' "$directorio_preparacion/gitconfig" 600
+    agregar_archivo_al_plan '.bashrc' "$directorio_preparacion/bashrc" 644
+}
+planificar_instalacion
 printf 'Entorno: %s; indicador: %s; íconos: %s; extras: %s; destino: %s\n' "$perfil" "$indicador_terminal" "$iconos_prompt" "$activar_extras" "$directorio_destino"
 for ruta_destino in "${rutas_destino[@]}"; do printf '  Actualizar: %s\n' "$ruta_destino"; done
 paquetes_base=(git curl ca-certificates bash-completion util-linux gnupg)
@@ -371,6 +387,10 @@ if [[ $omitir_paquetes != true ]]; then
     if [[ $gh_oficial == true ]]; then printf ', gh desde cli.github.com'; fi
     if [[ $activar_extras == true ]]; then printf ' y herramientas opcionales'; fi
     printf '\n'
+fi
+if [[ $instalar_fuente == true ]]; then
+    if [[ $perfil == wsl ]]; then printf 'Fuente: JetBrainsMono Nerd Font Mono en tu usuario de Windows y en el perfil %s de Windows Terminal (con respaldo)\n' "${WSL_DISTRO_NAME:-de esta distribución}";
+    else printf 'Fuente: JetBrainsMono Nerd Font Mono en %s/.local/share/fonts\n' "$directorio_destino"; fi
 fi
 if [[ $simular_instalacion == true ]]; then exit 0; fi
 if [[ $omitir_paquetes != true ]]; then
@@ -386,7 +406,17 @@ if [[ $omitir_paquetes != true ]]; then
         else sudo apt-get install -y starship eza fastfetch; fi
     fi
 fi
+if [[ $instalar_fuente == true ]] && ! bash "$DIRECTORIO_REPOSITORIO/scripts/install-nerd-font.sh" instalar "$perfil" "$directorio_destino"; then
+    if [[ $iconos_origen == auto ]]; then
+        printf 'La fuente Nerd no quedó lista: el prompt usará emojis.\n'
+        iconos_prompt=emoji
+        planificar_instalacion
+    else
+        printf 'La fuente Nerd no quedó lista; se conserva --iconos %s.\n' "$iconos_prompt"
+    fi
+fi
 if ((${#rutas_destino[@]})); then aplicar_cambios;
 else printf 'La configuración ya está actualizada.\n'; fi
 printf 'Configuración completa. Abre una terminal nueva o ejecuta: source ~/.bashrc\n'
-if [[ $perfil == wsl ]]; then printf 'Windows Terminal: importa el esquema y el perfil de configs/; con JetBrainsMono Nerd Font instalada en Windows puedes usar --iconos nerd. Consulta docs/USO.md.\n'; fi
+if [[ $perfil == wsl && $iconos_prompt == nerd ]]; then printf 'Windows Terminal: ciérralo y ábrelo para cargar la fuente. El esquema de colores está en configs/; consulta docs/USO.md.\n';
+elif [[ $perfil == wsl ]]; then printf 'Windows Terminal: el prompt usa emojis. Consulta docs/USO.md para instalar la fuente Nerd.\n'; fi

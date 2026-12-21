@@ -70,9 +70,18 @@ afirmar 'Debian ignora TUNNING_ICONOS=nerd: su terminal no tiene Nerd Font' '[[ 
 
 # Preferencia de íconos: predeterminada por perfil y conservada al reinstalar.
 iconos_guardados() { grep -x "export TUNNING_ICONOS=$2" "$T/$1/.config/tunning/settings.sh" >/dev/null; }
+# Sin la fuente lista (y sin instalar paquetes) se usan emojis; con ella, Nerd Font. Un destino de prueba
+# WSL nunca toca Windows, así que queda en emojis.
 bash "$REPO/setup.sh" --no-packages --profile wsl --target-dir "$T/wsl" >/dev/null 2>&1
 bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/ubuntu" >/dev/null 2>&1
-afirmar 'WSL usa emojis y Ubuntu nativo Nerd Font de forma predeterminada' 'iconos_guardados wsl emoji && iconos_guardados ubuntu nerd && iconos_guardados . emoji'
+afirmar 'sin la fuente Nerd: emojis en WSL, Ubuntu y Debian' 'iconos_guardados wsl emoji && iconos_guardados ubuntu emoji && iconos_guardados . emoji'
+mkdir -p "$T/ubuntu/.local/share/fonts/JetBrainsMonoNerdFont"
+for estilo in Regular Bold Italic BoldItalic; do : > "$T/ubuntu/.local/share/fonts/JetBrainsMonoNerdFont/JetBrainsMonoNerdFontMono-$estilo.ttf"; done
+bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/ubuntu" >/dev/null 2>&1
+afirmar 'Ubuntu con la fuente Nerd instalada: íconos Nerd Font automáticos' 'iconos_guardados ubuntu nerd && grep -qx "export TUNNING_ICONOS_ORIGEN=auto" "$T/ubuntu/.config/tunning/settings.sh"'
+bash "$REPO/setup.sh" --no-packages --profile ubuntu --iconos emoji --target-dir "$T/ubuntu" >/dev/null 2>&1
+bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/ubuntu" >/dev/null 2>&1
+afirmar 'Ubuntu: --iconos emoji explícito se conserva aunque la fuente esté instalada' 'iconos_guardados ubuntu emoji && grep -qx "export TUNNING_ICONOS_ORIGEN=usuario" "$T/ubuntu/.config/tunning/settings.sh"'
 bash "$REPO/setup.sh" --no-packages --profile wsl --iconos nerd --extras --target-dir "$T/wsl" >/dev/null 2>&1
 bash "$REPO/setup.sh" --no-packages --profile wsl --target-dir "$T/wsl" >/dev/null 2>&1
 afirmar 'WSL: --iconos nerd se conserva al reinstalar e instala Starship y fastfetch Nerd Font' \
@@ -92,6 +101,28 @@ afirmar 'Debian instala Starship con cápsulas y fastfetch con el logo del siste
 afirmar 'fastfetch Nerd Font: cada clave lleva su ícono' '! grep -q "\"key\": \" " "$REPO/configs/fastfetch.jsonc"'
 afirmar 'Cloud Shell instala las cápsulas y el logo de Google Cloud' \
     'cmp -s "$T/cloud/.config/starship.toml" "$REPO/configs/starship-sin-glifos.toml" && cmp -s "$T/cloud/.config/fastfetch/config.jsonc" "$REPO/configs/fastfetch-cloudshell.jsonc"'
+
+# Windows Terminal: solo cambia la fuente del perfil WSL de la distribución, con respaldo.
+fuente_nerd() { bash "$REPO/scripts/install-nerd-font.sh" perfil-terminal "$@" 2>/dev/null; }
+mkdir -p "$T/wt"
+cat > "$T/wt/settings.json" <<'JSON'
+{"$schema": "https://aka.ms/terminal-profiles-schema", "defaultProfile": "{x}", "copyOnSelect": true,
+ "profiles": {"defaults": {"opacity": 80}, "list": [
+   {"name": "Windows PowerShell", "guid": "{p}"},
+   {"name": "Ubuntu-26.04", "guid": "{x}", "source": "Microsoft.WSL", "colorScheme": "Material MD3", "font": {"size": 14}, "fontFace": "Cascadia Mono"},
+   {"name": "Ubuntu-26.04", "guid": "{y}", "source": "Otro"}]},
+ "schemes": [{"name": "Material MD3", "background": "#1C1B1F"}]}
+JSON
+cp "$T/wt/settings.json" "$T/wt/original.json"
+fuente_nerd "$T/wt/settings.json" Ubuntu-26.04
+afirmar 'Windows Terminal: el perfil WSL recibe la fuente y conserva su tamaño y colores' \
+    'python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); p=d[\"profiles\"][\"list\"]; assert p[1][\"font\"]=={\"size\":14,\"face\":\"JetBrainsMono Nerd Font Mono\"} and \"fontFace\" not in p[1] and p[1][\"colorScheme\"]==\"Material MD3\" and \"font\" not in p[0] and \"font\" not in p[2] and d[\"profiles\"][\"defaults\"]=={\"opacity\":80} and d[\"schemes\"] and d[\"copyOnSelect\"]" "$T/wt/settings.json"'
+afirmar 'Windows Terminal: respaldo idéntico al original' 'ls "$T"/wt/settings.json.tunning-*.bak >/dev/null && cmp -s "$T"/wt/settings.json.tunning-*.bak "$T/wt/original.json"'
+fuente_nerd "$T/wt/settings.json" Ubuntu-26.04
+afirmar 'Windows Terminal: reinstalar no crea otro respaldo' '[[ $(ls "$T"/wt/settings.json.tunning-*.bak | wc -l) == 1 ]]'
+afirmar 'Windows Terminal: sin el perfil de la distribución, falla sin escribir' '! fuente_nerd "$T/wt/original.json" Debian && cmp -s "$T/wt/original.json" "$T"/wt/settings.json.tunning-*.bak'
+printf '// comentario\n{"profiles": {"list": [{"name": "Ubuntu-26.04", "source": "Microsoft.WSL"}]}}\n' > "$T/wt/comentado.json"; cp "$T/wt/comentado.json" "$T/wt/comentado.orig"
+afirmar 'Windows Terminal: un settings.json con comentarios no se modifica' '! fuente_nerd "$T/wt/comentado.json" Ubuntu-26.04 && cmp -s "$T/wt/comentado.json" "$T/wt/comentado.orig" && ! ls "$T"/wt/comentado.json.tunning-* >/dev/null 2>&1'
 
 if ((mal)); then printf '%s: %s OK, %s fallos. Fixture: %s\n' "${0##*/}" "$ok" "$mal" "$T"; exit 1; fi
 rm -rf -- "$T"; printf '%s: %s OK.\n' "${0##*/}" "$ok"
