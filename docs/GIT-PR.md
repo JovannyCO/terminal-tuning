@@ -40,7 +40,10 @@ Cada repositorio, empezando por los submódulos más profundos, sigue estos paso
 
 1. `git add -A` y commit `usuario@host 12diciembre04:40 - mensaje`. El mensaje
    predeterminado es `Cambios en la matrix`; con `tunning.ref` se añade
-   `(owner/repo#N)`. La firma sigue `commit.gpgsign`. En Cloud Shell, el host es `CSE`.
+   `(owner/repo#N)`. En Cloud Shell, el host es `CSE`. Con una clave configurada
+   (`user.signingkey`, o una clave GPG secreta de tu `user.email`) el commit y los
+   merges se firman aunque falte `commit.gpgsign`; `commit.gpgsign=false` explícito
+   se respeta. Si la firma falla, se detiene sin publicar.
 2. Integra mediante merge `<remoto>/<rama>`, `<remoto>/production` y, en los
    modos PR, `<remoto>/<base>`, cuando existen. Si el remoto registra para un
    submódulo un commit que el checkout local ya contiene, registra el local; si

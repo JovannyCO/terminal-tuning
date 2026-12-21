@@ -79,6 +79,8 @@ Uso: bash setup.sh [opciones]
                                      paquetes en WSL y Ubuntu) y emoji si no.
   --extras                           Activar eza y fastfetch además de Starship.
   --no-extras                        Desactivar extras; requiere el indicador Bash.
+  --git-nombre NOMBRE                Nombre global de Git (con terminal se pregunta).
+  --git-correo CORREO                Correo global de Git (con terminal se pregunta).
   --no-packages                      Solo instalar configuración y comandos.
   --target-dir RUTA                   Preparar un destino alternativo.
   --dry-run                          Mostrar cambios sin escribir el destino.
@@ -89,6 +91,8 @@ AYUDA
 perfil_solicitado=auto
 indicador_solicitado=''
 iconos_solicitados=''
+nombre_git_solicitado=''
+correo_git_solicitado=''
 extras_solicitados=''
 omitir_paquetes=false
 simular_instalacion=false
@@ -96,19 +100,23 @@ destino_solicitado=''
 while (($#)); do
     case $1 in
         -h|--help) mostrar_ayuda; exit 0 ;;
-        --profile|--prompt|--iconos|--target-dir)
+        --profile|--prompt|--iconos|--git-nombre|--git-correo|--target-dir)
             opcion=$1
             (($# >= 2)) && [[ -n $2 && $2 != --* ]] || detener_con_error "$opcion requiere un valor."
             case $opcion in
                 --profile) perfil_solicitado=$2 ;;
                 --prompt) indicador_solicitado=$2 ;;
                 --iconos) iconos_solicitados=$2 ;;
+                --git-nombre) nombre_git_solicitado=$2 ;;
+                --git-correo) correo_git_solicitado=$2 ;;
                 --target-dir) destino_solicitado=$2 ;;
             esac
             shift 2 ;;
         --profile=*) perfil_solicitado=${1#*=}; shift ;;
         --prompt=*) indicador_solicitado=${1#*=}; [[ -n $indicador_solicitado ]] || detener_con_error '--prompt requiere un valor.'; shift ;;
         --iconos=*) iconos_solicitados=${1#*=}; [[ -n $iconos_solicitados ]] || detener_con_error '--iconos requiere un valor.'; shift ;;
+        --git-nombre=*) nombre_git_solicitado=${1#*=}; [[ -n $nombre_git_solicitado ]] || detener_con_error '--git-nombre requiere un valor.'; shift ;;
+        --git-correo=*) correo_git_solicitado=${1#*=}; [[ -n $correo_git_solicitado ]] || detener_con_error '--git-correo requiere un valor.'; shift ;;
         --target-dir=*) destino_solicitado=${1#*=}; [[ -n $destino_solicitado ]] || detener_con_error '--target-dir requiere un valor.'; shift ;;
         --extras)
             [[ $extras_solicitados != false ]] || detener_con_error '--extras y --no-extras son incompatibles.'
@@ -262,6 +270,49 @@ preparar_configuracion_git() {
     done
 }
 
+# Identidad Git: la única firma de los commits es la del usuario. Con terminal se preguntan nombre y
+# correo globales, con los actuales como predeterminados (Enter los conserva); sin ella valen
+# --git-nombre/--git-correo o se conservan los existentes. Se escriben en el .gitconfig del destino.
+nombre_git_valido() { [[ -n $1 && $1 != *[$'\n\r\t<>']* && $1 =~ [^[:space:]] ]]; }
+correo_git_valido() { [[ $1 =~ ^[^[:space:]@\<\>]+@[^[:space:]@\<\>]+\.[^[:space:]@\<\>]+$ ]]; }
+preguntar_dato_git() {
+    local etiqueta=$1 actual=$2 validador=$3 respuesta intento
+    for intento in 1 2 3; do
+        read -rep "$etiqueta${actual:+ [$actual]}: " respuesta || return 1
+        respuesta=${respuesta:-$actual}
+        if "$validador" "$respuesta"; then printf '%s' "$respuesta"; return 0; fi
+        printf 'Valor no válido.\n' >&2
+    done
+    return 1
+}
+preparar_identidad_git() {
+    local archivo=$directorio_preparacion/gitconfig nombre_actual correo_actual
+    nombre_actual=$(git config --file "$archivo" --get user.name) || nombre_actual=''
+    correo_actual=$(git config --file "$archivo" --get user.email) || correo_actual=''
+    nombre_git=${nombre_git_solicitado:-$nombre_actual}
+    correo_git=${correo_git_solicitado:-$correo_actual}
+    if [[ -t 0 && -t 2 && $simular_instalacion != true ]]; then
+        printf 'Identidad Git (firma de tus commits):\n' >&2
+        [[ -n $nombre_git_solicitado ]] || nombre_git=$(preguntar_dato_git '  Nombre' "$nombre_actual" nombre_git_valido) || detener_con_error 'Nombre de Git no válido.'
+        [[ -n $correo_git_solicitado ]] || correo_git=$(preguntar_dato_git '  Correo' "$correo_actual" correo_git_valido) || detener_con_error 'Correo de Git no válido.'
+    fi
+    if [[ -n $nombre_git ]]; then nombre_git_valido "$nombre_git" || detener_con_error "Nombre de Git no válido: $nombre_git."; fi
+    if [[ -n $correo_git ]]; then correo_git_valido "$correo_git" || detener_con_error "Correo de Git no válido: $correo_git."; fi
+    if [[ -n $nombre_git && $nombre_git != "$nombre_actual" ]]; then git config --file "$archivo" user.name "$nombre_git"; fi
+    if [[ -n $correo_git && $correo_git != "$correo_actual" ]]; then git config --file "$archivo" user.email "$correo_git"; fi
+}
+
+# Cómo firmará git sync con esta configuración (solo informativo).
+describir_firma_git() {
+    local archivo=$directorio_preparacion/gitconfig activa clave
+    activa=$(git config --file "$archivo" --type=bool --get commit.gpgsign 2>/dev/null) || activa=''
+    clave=$(git config --file "$archivo" --get user.signingkey) || clave=''
+    if [[ $activa == false ]]; then printf 'desactivada (commit.gpgsign=false)';
+    elif [[ -n $clave ]]; then printf 'clave %s' "$clave";
+    elif [[ -n $correo_git ]] && command -v gpg >/dev/null && gpg --batch --list-secret-keys --with-colons -- "<$correo_git>" 2>/dev/null | grep -q '^sec:'; then printf 'clave GPG de %s' "$correo_git";
+    else printf 'sin clave'; fi
+}
+
 agregar_archivo_al_plan() {
     local archivo_origen=$2 permiso=$3 ruta_destino="$directorio_destino/$1"
     [[ -f $archivo_origen && -r $archivo_origen ]] || detener_con_error "No se puede leer el archivo fuente: $archivo_origen."
@@ -350,6 +401,7 @@ fi
 directorio_preparacion=$(mktemp -d /tmp/tunning-install.XXXXXX)
 preparar_archivo_bashrc "$directorio_destino/.bashrc"
 preparar_configuracion_git "$directorio_destino/.gitconfig"
+preparar_identidad_git
 # El plan depende de los íconos: se rehace si la fuente no queda lista.
 planificar_instalacion() {
     local ruta_archivo comando_instalable variante
@@ -377,6 +429,8 @@ planificar_instalacion() {
 }
 planificar_instalacion
 printf 'Entorno: %s; indicador: %s; íconos: %s; extras: %s; destino: %s\n' "$perfil" "$indicador_terminal" "$iconos_prompt" "$activar_extras" "$directorio_destino"
+if [[ -n $nombre_git && -n $correo_git ]]; then printf 'Git: %s <%s>; firma: %s\n' "$nombre_git" "$correo_git" "$(describir_firma_git)";
+else printf 'Git: sin identidad completa; git sync la pedirá. Usa --git-nombre y --git-correo.\n'; fi
 for ruta_destino in "${rutas_destino[@]}"; do printf '  Actualizar: %s\n' "$ruta_destino"; done
 paquetes_base=(git curl ca-certificates bash-completion util-linux gnupg)
 # Los modos PR de git sync necesitan gh. Cloud Shell ya lo trae y sus cambios fuera de HOME no persisten.

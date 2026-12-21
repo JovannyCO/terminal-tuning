@@ -29,7 +29,7 @@ Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta 
 ~/.config/tunning/settings.sh
 ```
 
-Los comandos instalados son archivos independientes: mover o borrar el checkout no los rompe. El instalador integra un bloque en `.bashrc` y configura `git sync`, `git syncPR` y `git syncPRmerge` en `.gitconfig`, conservando la identidad, firma y demás ajustes existentes.
+Los comandos instalados son archivos independientes: mover o borrar el checkout no los rompe. El instalador integra un bloque en `.bashrc` y configura `git sync`, `git syncPR` y `git syncPRmerge` en `.gitconfig`, conservando la firma y demás ajustes existentes. Con terminal pregunta tu nombre y correo globales de Git, con los actuales como valor predeterminado (Enter los conserva); sin terminal usa `--git-nombre` y `--git-correo`, o conserva los existentes. Esa identidad es la única firma de tus commits.
 
 Para aplicar solo los archivos cuando ya tienes las dependencias, o inspeccionar primero los cambios:
 
@@ -129,7 +129,7 @@ git config --add tunning.test 'npm test'
 ```
 
 Si faltan tu nombre y correo de Git, el alias los pide. Configura la
-autenticación del remoto y, si firmas, `commit.gpgsign` y tu clave; la configuración de shell establece
+autenticación del remoto y, si firmas, tu clave: con ella el alias firma sus commits y merges aunque falte `commit.gpgsign`, y no publica si la firma falla. La configuración de shell establece
 `GPG_TTY` en sesiones interactivas. Puedes clonar este repositorio por HTTPS sin
 SSH.
 

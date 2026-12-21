@@ -69,6 +69,9 @@ en proyectos del usuario como fixtures. No desactives firmas para eludir
 errores. Comprueba la reinstalación y la conservación de preferencias si
 cambias el instalador. Para comprobar flujos de Git emplea remotos locales temporales.
 
+La única firma es la del usuario: su `user.name` y `user.email` de `.gitconfig` y, si
+la tiene, su clave.
+
 Publica únicamente si forma parte de la petición del usuario. Conserva la rama
 activa, comprueba el árbol y los remotos antes de `git sync`, y asocia los PR
 a su issue cuando proceda. Crea los issues con su etiqueta (`bug`, `enhancement`,

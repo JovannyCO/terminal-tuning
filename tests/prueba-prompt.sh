@@ -102,6 +102,21 @@ afirmar 'fastfetch Nerd Font: cada clave lleva su ícono' '! grep -q "\"key\": \
 afirmar 'Cloud Shell instala las cápsulas y el logo de Google Cloud' \
     'cmp -s "$T/cloud/.config/starship.toml" "$REPO/configs/starship-sin-glifos.toml" && cmp -s "$T/cloud/.config/fastfetch/config.jsonc" "$REPO/configs/fastfetch-cloudshell.jsonc"'
 
+# Identidad Git: opciones sin terminal, conservación de lo existente y preguntas con terminal.
+mkdir -p "$T/git"; printf '[user]\n\tname = Nombre Previo\n\temail = previo@example.invalid\n\tsigningkey = ABCDEF\n[commit]\n\tgpgsign = true\n' > "$T/git/.gitconfig"
+dato_git() { git config --file "$T/git/.gitconfig" --get "$1"; }
+bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/git" >/dev/null 2>&1
+afirmar 'sin opciones ni terminal conserva nombre, correo y firma' '[[ $(dato_git user.name) == "Nombre Previo" && $(dato_git user.email) == previo@example.invalid && $(dato_git user.signingkey) == ABCDEF && $(dato_git commit.gpgsign) == true ]]'
+bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/git" --git-nombre '💡 Nombre Nuevo' --git-correo=nuevo@Example.CO >/dev/null 2>&1
+afirmar '--git-nombre y --git-correo cambian solo la identidad' '[[ $(dato_git user.name) == "💡 Nombre Nuevo" && $(dato_git user.email) == nuevo@Example.CO && $(dato_git user.signingkey) == ABCDEF ]]'
+cp "$T/git/.gitconfig" "$T/git/antes"
+afirmar 'correo o nombre inválidos se rechazan sin tocar el destino' '! bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/git" --git-correo sin-arroba >/dev/null 2>&1 && ! bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/git" --git-nombre "a<b" >/dev/null 2>&1 && cmp -s "$T/git/antes" "$T/git/.gitconfig"'
+instalar_tty() { printf '%b' "$1" | script -qec "$(printf '%q ' bash "$REPO/setup.sh" --no-packages --profile ubuntu --target-dir "$T/git")" /dev/null > "$T/git/salida" 2>&1; }
+instalar_tty '\n\n'
+afirmar 'con terminal pregunta y Enter conserva los valores actuales' 'grep -q "Nombre \[💡 Nombre Nuevo\]" "$T/git/salida" && grep -q "Correo \[nuevo@Example.CO\]" "$T/git/salida" && cmp -s "$T/git/antes" "$T/git/.gitconfig"'
+instalar_tty 'Otra Persona\nmal\notra@example.invalid\n'
+afirmar 'con terminal guarda lo escrito y repite la pregunta ante un correo inválido' '[[ $(dato_git user.name) == "Otra Persona" && $(dato_git user.email) == otra@example.invalid ]] && grep -q "Valor no válido" "$T/git/salida"'
+
 # Windows Terminal: solo cambia la fuente del perfil WSL de la distribución, con respaldo.
 fuente_nerd() { bash "$REPO/scripts/install-nerd-font.sh" perfil-terminal "$@" 2>/dev/null; }
 mkdir -p "$T/wt"
