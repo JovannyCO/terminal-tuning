@@ -44,10 +44,10 @@ afirmar 'un prompt antiguo del .bashrc (gancho que reescribe PS1) no tapa el ind
 punta_izq=$'\xee\x82\xb6' punta_der=$'\xee\x82\xb4'
 solo_puntas() { [[ $(LC_ALL=C.UTF-8 grep -oP '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]' | LC_ALL=C sort -u | tr -d '\n') == "$punta_der$punta_izq" ]]; }
 # Render del indicador Bash en el perfil debian, dentro de un repo Git.
-git init -q -b master "$T/repo" && git -C "$T/repo" -c user.name=x -c user.email=x@x commit -q --allow-empty -m x
+git init -q -b main "$T/repo" && git -C "$T/repo" -c user.name=x -c user.email=x@x commit -q --allow-empty -m x
 sesion 'cd ~/repo' 'COLUMNS=80 __construir_indicador; printf "%s" "$__indicador_tunning_renderizado" | sed $'"'"'s/\001[^\002]*\002//g; s/\x1b\[[0-9;]*m//g'"'"' > ~/render'
 afirmar 'solo las puntas redondeadas como glifos privados, sin medios círculos' 'solo_puntas < "$T/render" && ! grep -q "[◖◗]" "$T/render"'
-afirmar 'identidad separada del directorio; directorio y rama unidos' 'grep -qF "yo@equipo $punta_der $punta_izq 📂 ~/repo $punta_der$punta_izq 🌿 master" "$T/render"'
+afirmar 'identidad separada del directorio; directorio y rama unidos' 'grep -qF "yo@equipo $punta_der $punta_izq 📂 ~/repo $punta_der$punta_izq 🌿 main" "$T/render"'
 afirmar 'reloj al final de la primera línea y ╰ ❯ en la segunda' 'head -1 "$T/render" | grep -qE "─$punta_izq 🕒 [0-9]{2}:[0-9]{2} $punta_der\$" && sed -n 2p "$T/render" | grep -qx "╰ ❯ "'
 # Diseño de referencia byte a byte: Nerd Font (TUNNING_ICONOS=nerd o ausente en WSL y Ubuntu) y cápsulas con emojis
 # (Debian, Cloud Shell y TUNNING_ICONOS=emoji),
