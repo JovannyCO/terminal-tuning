@@ -169,5 +169,28 @@ echo pr >> "$E/propio/__Marca/__Marca.txt"
 PATH=$E/bin:$PATH sync "$E/propio/__Marca" --tunning-mode=syncPR "propio-pr"; estado=$?
 afirmar 'syncPR desde su raíz pasa la compuerta y publica' '[[ $estado == 0 && $(punta __Marca trabajo) == $(git -C "$E/propio/__Marca" rev-parse HEAD) ]] && ! grep -q "solo lectura" "$E/salida.log"'
 
+seccion '20. Con clave configurada firma commits y merges aunque falte commit.gpgsign; si falla, no publica'
+# Clave GPG temporal sin frase en un GNUPGHOME aislado; GIT_CONFIG_COUNT=1 quita el commit.gpgsign=false de la prueba.
+export GNUPGHOME=$E/gnupg; mkdir -m 700 "$GNUPGHOME"
+gpg --batch --quiet --passphrase '' --quick-gen-key 'Persona Prueba <prueba@example.invalid>' ed25519 sign never 2>/dev/null
+firmado() { [[ $(git -C "$1" log -1 --format=%G? "${2:-HEAD}") == G ]]; }
+git init -q --bare -b main "$E/firma.git"; git clone -q "$E/firma.git" "$E/firma" 2>/dev/null; git clone -q "$E/firma.git" "$E/firma-otro" 2>/dev/null
+echo base > "$E/firma/a.txt"; git -C "$E/firma" add -A; git -C "$E/firma" commit -qm base; git -C "$E/firma" push -q origin HEAD:main
+git -C "$E/firma" switch -qc trabajo
+echo uno >> "$E/firma/a.txt"; GIT_CONFIG_COUNT=1 sync "$E/firma" --tunning-mode=sync "firmado"; estado=$?
+afirmar 'sin commit.gpgsign: commit firmado con la clave GPG del correo' '[[ $estado == 0 ]] && firmado "$E/firma.git" trabajo'
+git -C "$E/firma-otro" fetch -q origin; git -C "$E/firma-otro" switch -q trabajo; echo remoto > "$E/firma-otro/b.txt"
+git -C "$E/firma-otro" add -A; git -C "$E/firma-otro" commit -qm remoto; git -C "$E/firma-otro" push -q origin trabajo
+echo dos >> "$E/firma/a.txt"; GIT_CONFIG_COUNT=1 sync "$E/firma" --tunning-mode=sync "integra"; estado=$?
+afirmar 'la integración del remoto también queda firmada' '[[ $estado == 0 && $(git -C "$E/firma" rev-list --count --merges -1 HEAD) == 1 ]] && firmado "$E/firma" HEAD && firmado "$E/firma" HEAD^1'
+antes=$(punta firma trabajo); git -C "$E/firma" config user.signingkey 0000000000000000
+echo tres >> "$E/firma/a.txt"; GIT_CONFIG_COUNT=1 sync "$E/firma" --tunning-mode=sync "falla firma"; estado=$?
+afirmar 'si la firma falla se detiene sin commit ni push' '[[ $estado != 0 && $(punta firma trabajo) == "$antes" && $(git -C "$E/firma" rev-parse HEAD) == "$antes" ]] && grep -q "No se pudo crear el commit firmado" "$E/salida.log"'
+git -C "$E/firma" config --unset user.signingkey; git -C "$E/firma" checkout -q -- a.txt
+rm -rf "$GNUPGHOME"; mkdir -m 700 "$GNUPGHOME"
+echo cuatro >> "$E/firma/a.txt"; GIT_CONFIG_COUNT=1 sync "$E/firma" --tunning-mode=sync "sin clave"; estado=$?
+afirmar 'sin clave publica sin firma, como antes' '[[ $estado == 0 && $(git -C "$E/firma.git" log -1 --format=%G? trabajo) == N ]]'
+unset GNUPGHOME
+
 if ((mal)); then printf '%s: %s OK, %s fallos. Fixture: %s\n' "${0##*/}" "$ok" "$mal" "$E"; exit 1; fi
 rm -rf -- "$E"; printf '%s: %s OK.\n' "${0##*/}" "$ok"

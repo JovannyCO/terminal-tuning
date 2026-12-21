@@ -148,6 +148,23 @@ sin_cambios() { [[ -z $(g status --porcelain --untracked-files=all --ignore-subm
 limpio() { if [[ $SOLO_PREPARADO == true ]]; then g diff --cached --quiet; else sin_cambios; fi; }
 
 # usuario@equipo 12diciembre04:40: inicio de los commits y de los títulos de PR.
+# Firma criptográfica: con una clave configurada (user.signingkey, o una clave GPG secreta del correo
+# de Git), los commits y merges de sync se firman aunque falte commit.gpgsign. Un commit.gpgsign=false
+# explícito es decisión del usuario y se respeta. Si la firma falla, el commit no se crea y nada se publica.
+opcion_firma() {
+    local activa clave formato programa correo
+    activa=$(g config --type=bool --get commit.gpgsign 2>/dev/null) || activa=''
+    [[ $activa != false ]] || return 0
+    clave=$(g config --get user.signingkey) || clave=''
+    if [[ -n $clave ]]; then printf -- '-S'; return 0; fi
+    formato=$(g config --get gpg.format) || formato=openpgp
+    [[ $formato == openpgp ]] || return 0
+    programa=$(g config --get gpg.openpgp.program || g config --get gpg.program) || programa=gpg
+    correo=$(g config --get user.email) || return 0
+    command -v "$programa" >/dev/null || return 0
+    if "$programa" --batch --list-secret-keys --with-colons -- "<$correo>" 2>/dev/null | grep -q '^sec:'; then printf -- '-S'; fi
+}
+
 firma() {
     local meses=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre) equipo dia mes hora
     equipo=$(hostname)
@@ -166,7 +183,9 @@ confirmar() {
     ref=$(g config --get tunning.ref) || ref=
     [[ $ref =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[1-9][0-9]*$ ]] || ref=
     asunto="$(firma) - $1${ref:+ ($ref)}"
-    g commit --quiet -m "$asunto"
+    local firmar; firmar=$(opcion_firma)
+    g commit --quiet ${firmar:+"$firmar"} -m "$asunto" ||
+        detener "No se pudo crear el commit${firmar:+ firmado}: revisa tu clave (git config user.signingkey, gpg --list-secret-keys). No se publicó nada."
     # El asunto del cambio de esta ejecución titula el PR y encabeza su descripción.
     [[ $1 != "$MENSAJE" ]] || ASUNTO[$REPO]=$asunto
     avisar "Confirmado $(g rev-parse --short HEAD): $1"
@@ -194,7 +213,12 @@ integrar() {
         g rev-parse --verify --quiet "refs/remotes/$REMOTO/$rama" >/dev/null || continue
         if ! g merge-base --is-ancestor "$REMOTO/$rama" HEAD; then
             avisar "Integrando $REMOTO/$rama..."
-            g merge --quiet --no-edit "$REMOTO/$rama" || detener "Conflictos al integrar $REMOTO/$rama: resuélvelos (git status), git add y repite."
+            local firmar; firmar=$(opcion_firma)
+            if ! g merge --quiet --no-edit ${firmar:+"$firmar"} "$REMOTO/$rama"; then
+                [[ -z $(g diff --name-only --diff-filter=U) && -n $firmar ]] &&
+                    detener "No se pudo firmar la integración de $REMOTO/$rama: revisa tu clave; git merge --abort la deshace. No se publicó nada."
+                detener "Conflictos al integrar $REMOTO/$rama: resuélvelos (git status), git add y repite."
+            fi
         fi
     done
     conciliar_submodulos
@@ -420,8 +444,39 @@ fusionar_pr() {
             gh_ pr ready "$pr" -R "$slug" >/dev/null ||
             detener "El PR #$pr es borrador: márcalo listo con «gh pr ready $pr -R $slug» y repite."
     fi
+    if [[ -n $(opcion_firma) ]]; then fusionar_pr_firmado "$slug" "$pr" "$cabeza" "${issues[@]}"; return; fi
     gh_ pr merge "$pr" -R "$slug" --merge --match-head-commit "$cabeza" || detener "GitHub no fusionó el PR #$pr; los padres se detienen."
     avisar "PR #$pr fusionado."
+}
+
+# Con clave, el merge del PR lo crea y firma el usuario: GitHub lo firmaría con su propia clave.
+# Se construye sin tocar el checkout (merge-tree + commit-tree), con el mensaje de GitHub, y se
+# envía a la base; GitHub marca el PR como fusionado al encontrar su cabeza allí. No hay respaldo
+# con gh pr merge: conflictos, una firma fallida o una base que exige fusionar por PR detienen.
+fusionar_pr_firmado() {
+    local slug=$1 pr=$2 cabeza=$3 base titulo punta arbol merge intento estado issue; shift 3
+    base=$(gh_ pr view "$pr" -R "$slug" --json baseRefName -q .baseRefName) && [[ -n $base ]] || detener "No pude leer la base del PR #$pr."
+    titulo=$(gh_ pr view "$pr" -R "$slug" --json title -q .title) || titulo=''
+    g fetch --quiet --no-recurse-submodules "$REMOTO" "+refs/heads/$base:refs/remotes/$REMOTO/$base" || detener "No pude traer $REMOTO/$base."
+    punta=$(g rev-parse "refs/remotes/$REMOTO/$base")
+    arbol=$(g merge-tree --write-tree "$punta" "$cabeza" | head -n 1) && [[ -n $arbol ]] ||
+        detener "El PR #$pr tiene conflictos con $base: integra $REMOTO/$base y repite."
+    merge=$(g commit-tree $(opcion_firma) -p "$punta" -p "$cabeza" -m "Merge pull request #$pr from ${slug%%/*}/$RAMA" ${titulo:+-m "$titulo"} "$arbol") ||
+        detener "No se pudo firmar el merge del PR #$pr: revisa tu clave. No se publicó nada."
+    g push --quiet "$REMOTO" "$merge:refs/heads/$base" ||
+        detener "$REMOTO rechazó el merge firmado en $base (¿cambió la base o exige fusionar por PR?). No se fusionó el PR #$pr."
+    avisar "PR #$pr fusionado con tu firma ($(g rev-parse --short "$merge"))."
+    for intento in 1 2 3 4 5 6 7 8 9 10; do
+        estado=$(gh_ pr view "$pr" -R "$slug" --json state -q .state) || estado=''
+        [[ $estado != MERGED ]] || break
+        sleep "${TUNNING_ESPERA_GITHUB:-2}"
+    done
+    [[ $estado == MERGED ]] || avisar "GitHub aún no marca fusionado el PR #$pr; su merge ya está en $base."
+    for issue; do
+        [[ -n $issue ]] || continue
+        estado=$(gh_ issue view "$issue" -R "$slug" --json state -q .state) || continue
+        [[ $estado != OPEN ]] || gh_ issue close "$issue" -R "$slug" --reason completed >/dev/null || avisar "No pude cerrar el issue #$issue."
+    done
 }
 
 sincronizar() {

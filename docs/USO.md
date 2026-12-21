@@ -29,7 +29,7 @@ Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta 
 ~/.config/tunning/settings.sh
 ```
 
-Los comandos instalados son archivos independientes: mover o borrar el checkout no los rompe. El instalador integra un bloque en `.bashrc` y configura `git sync`, `git syncPR` y `git syncPRmerge` en `.gitconfig`, conservando la identidad, firma y demás ajustes existentes.
+Los comandos instalados son archivos independientes: mover o borrar el checkout no los rompe. El instalador integra un bloque en `.bashrc` y configura `git sync`, `git syncPR` y `git syncPRmerge` en `.gitconfig`, conservando la firma y demás ajustes existentes. Con terminal pregunta tu nombre y correo globales de Git, con los actuales como valor predeterminado (Enter los conserva); sin terminal usa `--git-nombre` y `--git-correo`, o conserva los existentes. Esa identidad es la única firma de tus commits.
 
 Para aplicar solo los archivos cuando ya tienes las dependencias, o inspeccionar primero los cambios:
 
@@ -67,27 +67,33 @@ bash setup.sh --prompt starship
 
 ### Íconos del prompt
 
-`--iconos emoji` (predeterminado en WSL, Debian y Cloud Shell) dibuja las cápsulas con 📂, 🌿 y 🕒, sin iconos Nerd Font: se ven con la fuente predeterminada de Windows Terminal (Cascadia), que también dibuja las puntas redondeadas. `--iconos nerd` (predeterminado en Ubuntu nativo) muestra el logo del sistema y los iconos Nerd Font en el prompt, Starship, fastfetch, eza y `devup`; requiere esa fuente en el emulador. Sin la fuente, los iconos aparecen como `�`. La elección se guarda en `settings.sh` y se conserva al reinstalar. Debian y Cloud Shell solo admiten `emoji`.
+Los iconos Nerd Font son los de la terminal de referencia: logo del sistema, rama y estados de Git monocromos con la paleta MD3, de una columna. Aparecen en el prompt, Starship, fastfetch, eza y `devup`, y necesitan la fuente en el emulador; sin ella se ven como `�`. Los emojis (📂, 🌿, 🕒) funcionan con cualquier fuente, también con Cascadia, la predeterminada de Windows Terminal, que dibuja las puntas redondeadas.
+
+Al instalar paquetes, el instalador prepara **JetBrainsMono Nerd Font Mono** v3.4.0 (descarga oficial verificada por SHA256, sin `sudo`):
+
+- **WSL:** la instala para tu usuario de Windows y la asigna al perfil de la distribución en Windows Terminal. Antes guarda `settings.json.tunning-FECHA.bak` y solo cambia `font.face` de ese perfil. Si `settings.json` tiene comentarios o no contiene el perfil, no lo toca. Cierra y abre Windows Terminal para cargar la fuente.
+- **Ubuntu de escritorio:** la instala en `~/.local/share/fonts/JetBrainsMonoNerdFont`; fontconfig la usa para los iconos aunque el emulador tenga otra fuente.
+
+Si la fuente queda lista, el prompt usa iconos Nerd Font; si no, emojis. Debian y Cloud Shell usan siempre emojis, porque sus terminales eligen la fuente de una lista propia. `--iconos` fija la elección, que se conserva al reinstalar:
 
 ```bash
-bash setup.sh --no-packages --iconos nerd   # tras instalar la Nerd Font
 bash setup.sh --no-packages --iconos emoji
+bash setup.sh --no-packages --iconos nerd
 ```
 
 Starship activa también los extras. `--prompt bash` conserva los extras previamente activados. Para volver a Bash sin extras: `bash setup.sh --no-packages --prompt bash --no-extras`. Desactivar extras conserva sus binarios y archivos de configuración; deja de activarlos al abrir la terminal.
 
 ### Windows Terminal
 
-El prompt con emojis funciona sin pasos adicionales. Para la apariencia completa de la terminal de referencia:
+El instalador pone la fuente en Windows y en el perfil de la distribución ([íconos del prompt](#íconos-del-prompt)). Para el resto de la apariencia de la terminal de referencia:
 
-1. Instala **JetBrainsMono Nerd Font Mono** en **Windows** desde [Nerd Fonts v3.4.0](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.4.0).
+1. Si instalas sin paquetes, instala **JetBrainsMono Nerd Font Mono** en **Windows** desde [Nerd Fonts v3.4.0](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.4.0) y ejecuta `bash setup.sh --no-packages --iconos nerd`.
 2. En el `settings.json` de Windows Terminal, añade el objeto interior `Material MD3` de [configs/windows_terminal_scheme.json](../configs/windows_terminal_scheme.json) al array `schemes`.
 3. Añade las propiedades de [configs/windows_terminal_profile.json](../configs/windows_terminal_profile.json) al perfil `Ubuntu-26.04`, conservando sus campos de identificación. También puedes aplicarlas a `profiles.defaults` si quieres esa apariencia en todos los perfiles.
-4. Para ver los iconos Nerd Font, ejecuta `bash setup.sh --no-packages --iconos nerd`.
 
-El perfil reproduce fuente tamaño 13, peso normal, opacidad 92, acrílico, márgenes `14, 10, 14, 10` y antialiasing `cleartype`. El instalador Linux no modifica Windows Terminal; Microsoft documenta los [esquemas](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes) y la [apariencia por perfil](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-appearance).
+El perfil reproduce fuente tamaño 13, peso normal, opacidad 92, acrílico, márgenes `14, 10, 14, 10` y antialiasing `cleartype`. Fuera de la fuente del perfil de la distribución, el instalador no modifica Windows Terminal; Microsoft documenta los [esquemas](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/color-schemes) y la [apariencia por perfil](https://learn.microsoft.com/en-us/windows/terminal/customize-settings/profile-appearance).
 
-En Ubuntu fuera de WSL, instala la misma fuente en el sistema que ejecuta tu emulador y selecciónala en sus preferencias, o usa `--iconos emoji`. En Debian se usa la variante sin iconos Nerd Font, porque la Terminal de ChromeOS elige la fuente de su propia lista; sus fuentes Powerline dibujan las puntas de las cápsulas.
+En Ubuntu fuera de WSL, el instalador pone la fuente en `~/.local/share/fonts`; también puedes seleccionarla en las preferencias de tu emulador. En Debian se usa la variante sin iconos Nerd Font, porque la Terminal de ChromeOS elige la fuente de su propia lista; sus fuentes Powerline dibujan las puntas de las cápsulas.
 
 ## Git sync
 
@@ -123,7 +129,7 @@ git config --add tunning.test 'npm test'
 ```
 
 Si faltan tu nombre y correo de Git, el alias los pide. Configura la
-autenticación del remoto y, si firmas, `commit.gpgsign` y tu clave; la configuración de shell establece
+autenticación del remoto y, si firmas, tu clave: con ella el alias firma sus commits y merges aunque falte `commit.gpgsign`, y no publica si la firma falla. La configuración de shell establece
 `GPG_TTY` en sesiones interactivas. Puedes clonar este repositorio por HTTPS sin
 SSH.
 

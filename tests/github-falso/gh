@@ -14,11 +14,18 @@ case "$1 $2" in
   "api user") yo ;;
   "issue create") n=$(nuevo); valor --title "$@" > "$E/$n/titulo"; valor --body "$@" > "$E/$n/cuerpo"; echo OPEN > "$E/$n/estado"; echo "https://github.com/$slug/issues/$n" ;;
   "issue view") n=$3
-     if [[ $todo == *" state,body "* ]]; then [[ $(cat "$E/$n/estado") != OPEN ]] || cat "$E/$n/cuerpo"; else cat "$E/$n/titulo"; fi ;;
+     if [[ $todo == *" state "* ]]; then cat "$E/$n/estado";
+     elif [[ $todo == *" state,body "* ]]; then [[ $(cat "$E/$n/estado") != OPEN ]] || cat "$E/$n/cuerpo"; else cat "$E/$n/titulo"; fi ;;
   "pr create") n=$(nuevo); valor --head "$@" > "$E/$n/rama"; valor --title "$@" > "$E/$n/titulo"; yo > "$E/$n/autor"; valor --body "$@" > "$E/$n/cuerpo"; b=false; for a; do case $a in --draft|--draft=true) b=true ;; --draft=false) b=false ;; esac; done; echo $b > "$E/$n/borrador"; echo OPEN > "$E/$n/estado"; echo "https://github.com/$slug/pull/$n" ;;
   "pr list") rama=$(valor --head "$@"); for d in "$E"/*/rama; do [[ -e $d && $(cat "$d") == "$rama" && $(cat "${d%/rama}/estado") == OPEN ]] && echo "$(basename "${d%/rama}") $(cat "${d%/rama}/autor") $(cat "${d%/rama}/borrador")"; done; true ;;
   "pr view") n=$3
-     if [[ $todo == *" isDraft,headRefOid "* ]]; then echo "$(cat "$E/$n/borrador") $(git -C "$GITHUB_FALSO/$slug.git" rev-parse "refs/heads/$(cat "$E/$n/rama")")"; else cat "$E/$n/cuerpo"; fi ;;
+     # Como GitHub: un PR cuya cabeza llega a la base por push queda fusionado.
+     if [[ $todo == *" state "* ]]; then
+       if git -C "$GITHUB_FALSO/$slug.git" merge-base --is-ancestor "refs/heads/$(cat "$E/$n/rama")" refs/heads/main 2>/dev/null; then echo MERGED; else cat "$E/$n/estado"; fi
+     elif [[ $todo == *" baseRefName "* ]]; then echo main
+     elif [[ $todo == *" title "* ]]; then cat "$E/$n/titulo"
+     elif [[ $todo == *" isDraft,headRefOid "* ]]; then echo "$(cat "$E/$n/borrador") $(git -C "$GITHUB_FALSO/$slug.git" rev-parse "refs/heads/$(cat "$E/$n/rama")")"; else cat "$E/$n/cuerpo"; fi ;;
+  "issue close") echo CLOSED > "$E/$3/estado" ;;
   "pr ready") echo false > "$E/$3/borrador" ;;
   "pr merge") echo MERGED > "$E/$3/estado" ;;
   "api graphql")
