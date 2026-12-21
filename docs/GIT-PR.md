@@ -121,8 +121,7 @@ motivo antes de confirmar nada.
 
 ## Fusión
 
-`git syncPRmerge` fusiona de hijos a padres con
-`gh pr merge --merge --match-head-commit <SHA>`, solo si:
+`git syncPRmerge` fusiona de hijos a padres, solo si:
 
 - el PR no es borrador: `git syncPR` lo deja listo; el que crea
   `git syncPRmerge` nace en borrador y se marca listo con `gh pr ready` o
@@ -131,8 +130,17 @@ motivo antes de confirmar nada.
   `- [ ]` pendientes; si las tienen, el alias las muestra;
 - las comprobaciones pasaron en esa misma ejecución, sobre ese SHA.
 
-GitHub aplica sus propias reglas (revisiones, protecciones) y no se usa
-`--admin`. Si una fusión falla, los padres se detienen. Marcar una casilla afirma que el
+Con una clave configurada (la misma que firma los commits), el merge lo firmas tú:
+el alias lo crea en local sin cambiar tu checkout (`git merge-tree` y
+`git commit-tree -S`), con el mensaje de GitHub (`Merge pull request #N from
+owner/rama` y el título), y lo envía a la base. GitHub marca el PR como fusionado y
+el alias cierra los issues que siguen abiertos. Con `gh pr merge`, GitHub firmaría el
+merge con su propia clave. Si hay conflictos, la firma falla o la base rechaza el
+push (por ejemplo, si una protección exige fusionar por PR), se detiene sin fusionar.
+
+Sin clave usa `gh pr merge --merge --match-head-commit <SHA>`. GitHub aplica sus
+propias reglas (revisiones, protecciones) y no se usa `--admin`. Si una fusión
+falla, los padres se detienen. Marcar una casilla afirma que el
 criterio se cumplió y se verificó; que pasen las pruebas no basta.
 
 ## Configuración

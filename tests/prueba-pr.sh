@@ -115,6 +115,28 @@ lineas=$(wc -l < "$GH_ESTADO/log")
 correr --tunning-mode=syncPRmerge; estado=$?
 afirmar 'syncPRmerge usa tu cuenta' '[[ -n $(nuevas) ]] && ! nuevas | grep -q "^\[token-\|^\[curl\]"'
 
+seccion '7b. Con clave GPG, syncPRmerge firma el merge del PR en local y lo envía a la base'
+# Clave GPG temporal en un GNUPGHOME aislado; GIT_CONFIG_COUNT=0 quita el commit.gpgsign=false de la prueba.
+git config --unset tunning.prApp; export GNUPGHOME=$E/gnupg TUNNING_ESPERA_GITHUB=0; mkdir -m 700 "$GNUPGHOME"
+gpg --batch --quiet --passphrase '' --quick-gen-key 'Persona Prueba <prueba@example.invalid>' ed25519 sign never 2>/dev/null
+desnudo=$GITHUB_FALSO/prueba/pr.git
+git fetch -q origin; git switch -qc 34-firmado origin/main; echo firmado > f.txt
+correr --tunning-mode=syncPR "Merge firmado"; pr=$(grep -o 'PR #[0-9]* creado' "$E/salida.log" | grep -o '[0-9]*')
+issue=$(grep -o 'Closes #[0-9]*' "$GH_ESTADO/$pr/cuerpo" | grep -o '[0-9]*' | head -1)
+cabeza=$(git rev-parse HEAD); lineas=$(wc -l < "$GH_ESTADO/log")
+GIT_CONFIG_COUNT=0 correr --tunning-mode=syncPRmerge; estado=$?
+afirmar 'fusiona sin gh pr merge: el merge llega a main con el PR como segundo padre' '[[ $estado == 0 && $(git -C "$desnudo" rev-parse main^2) == "$cabeza" ]] && ! nuevas | grep -q "pr merge"'
+afirmar 'merge firmado con la clave del usuario y a su nombre' '[[ $(git -C "$desnudo" log -1 --format="%G? %an %cn" main) == "G Persona Prueba Persona Prueba" ]]'
+afirmar 'mensaje como el de GitHub, con el título del PR' '[[ $(git -C "$desnudo" log -1 --format=%s main) == "Merge pull request #$pr from prueba/34-firmado" ]] && git -C "$desnudo" log -1 --format=%b main | grep -q "Merge firmado"'
+afirmar 'el checkout no cambia' '[[ $(git branch --show-current) == 34-firmado && $(git rev-parse HEAD) == "$cabeza" && -z $(git status --porcelain) ]]'
+afirmar 'PR fusionado e issue cerrado' 'grep -q "PR #$pr fusionado con tu firma" "$E/salida.log" && [[ -n $issue && $(cat "$GH_ESTADO/$issue/estado") == CLOSED ]]'
+git fetch -q origin; git switch -qc 35-falla origin/main; echo falla > g.txt
+correr --tunning-mode=syncPR "Firma que falla"; pr=$(grep -o 'PR #[0-9]* creado' "$E/salida.log" | grep -o '[0-9]*')
+main_antes=$(git -C "$desnudo" rev-parse main); git config user.signingkey 0000000000000000
+GIT_CONFIG_COUNT=0 correr --tunning-mode=syncPRmerge; estado=$?
+afirmar 'si la firma falla se detiene: ni merge en main ni gh pr merge' '[[ $estado != 0 && $(git -C "$desnudo" rev-parse main) == "$main_antes" ]] && grep -q "No se pudo firmar el merge del PR #$pr" "$E/salida.log" && ! en_log "pr merge $pr"'
+git config --unset user.signingkey; unset GNUPGHOME TUNNING_ESPERA_GITHUB
+
 seccion '8. git syncPRlist: fuera de un repo, sin repetidos, orden natural, bots aparte'
 B=$GH_ESTADO/busqueda; mkdir -p "$B"
 printf 'prueba/b#10\tlisto\tDiez\thttps://github.com/prueba/b/pull/10\tUser\nprueba/b#2\tborrador\tDos\thttps://github.com/prueba/b/pull/2\tUser\nprueba/b#3\tlisto\tBump x\thttps://github.com/prueba/b/pull/3\tBot\n' > "$B/owner"

@@ -444,8 +444,39 @@ fusionar_pr() {
             gh_ pr ready "$pr" -R "$slug" >/dev/null ||
             detener "El PR #$pr es borrador: márcalo listo con «gh pr ready $pr -R $slug» y repite."
     fi
+    if [[ -n $(opcion_firma) ]]; then fusionar_pr_firmado "$slug" "$pr" "$cabeza" "${issues[@]}"; return; fi
     gh_ pr merge "$pr" -R "$slug" --merge --match-head-commit "$cabeza" || detener "GitHub no fusionó el PR #$pr; los padres se detienen."
     avisar "PR #$pr fusionado."
+}
+
+# Con clave, el merge del PR lo crea y firma el usuario: GitHub lo firmaría con su propia clave.
+# Se construye sin tocar el checkout (merge-tree + commit-tree), con el mensaje de GitHub, y se
+# envía a la base; GitHub marca el PR como fusionado al encontrar su cabeza allí. No hay respaldo
+# con gh pr merge: conflictos, una firma fallida o una base que exige fusionar por PR detienen.
+fusionar_pr_firmado() {
+    local slug=$1 pr=$2 cabeza=$3 base titulo punta arbol merge intento estado issue; shift 3
+    base=$(gh_ pr view "$pr" -R "$slug" --json baseRefName -q .baseRefName) && [[ -n $base ]] || detener "No pude leer la base del PR #$pr."
+    titulo=$(gh_ pr view "$pr" -R "$slug" --json title -q .title) || titulo=''
+    g fetch --quiet --no-recurse-submodules "$REMOTO" "+refs/heads/$base:refs/remotes/$REMOTO/$base" || detener "No pude traer $REMOTO/$base."
+    punta=$(g rev-parse "refs/remotes/$REMOTO/$base")
+    arbol=$(g merge-tree --write-tree "$punta" "$cabeza" | head -n 1) && [[ -n $arbol ]] ||
+        detener "El PR #$pr tiene conflictos con $base: integra $REMOTO/$base y repite."
+    merge=$(g commit-tree $(opcion_firma) -p "$punta" -p "$cabeza" -m "Merge pull request #$pr from ${slug%%/*}/$RAMA" ${titulo:+-m "$titulo"} "$arbol") ||
+        detener "No se pudo firmar el merge del PR #$pr: revisa tu clave. No se publicó nada."
+    g push --quiet "$REMOTO" "$merge:refs/heads/$base" ||
+        detener "$REMOTO rechazó el merge firmado en $base (¿cambió la base o exige fusionar por PR?). No se fusionó el PR #$pr."
+    avisar "PR #$pr fusionado con tu firma ($(g rev-parse --short "$merge"))."
+    for intento in 1 2 3 4 5 6 7 8 9 10; do
+        estado=$(gh_ pr view "$pr" -R "$slug" --json state -q .state) || estado=''
+        [[ $estado != MERGED ]] || break
+        sleep "${TUNNING_ESPERA_GITHUB:-2}"
+    done
+    [[ $estado == MERGED ]] || avisar "GitHub aún no marca fusionado el PR #$pr; su merge ya está en $base."
+    for issue; do
+        [[ -n $issue ]] || continue
+        estado=$(gh_ issue view "$issue" -R "$slug" --json state -q .state) || continue
+        [[ $estado != OPEN ]] || gh_ issue close "$issue" -R "$slug" --reason completed >/dev/null || avisar "No pude cerrar el issue #$issue."
+    done
 }
 
 sincronizar() {
