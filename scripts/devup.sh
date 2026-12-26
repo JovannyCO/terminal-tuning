@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # devup — actualiza el entorno de desarrollo:
-#         paquetes del sistema (apt), firebase-tools, codex y claude
+#         paquetes del sistema (apt), firebase-tools, codex, claude y grok
 #
 # Uso:
 #   devup            Pregunta qué actualizar
@@ -48,6 +48,8 @@ actualizar_herramientas() {  # $1 = full | light
     ejecutar_paso 'Herramientas de Firebase mediante npm' npm install -g firebase-tools@latest
     ejecutar_paso 'Codex' codex update
     ejecutar_paso 'Claude Code' claude update
+    # Antigravity (agy) no está aquí: se actualiza solo en segundo plano.
+    ejecutar_paso 'Grok' grok update
 
     echo
     if (( ${#FALLAS[@]} )); then

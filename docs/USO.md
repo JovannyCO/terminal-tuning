@@ -174,13 +174,13 @@ git submodule foreach --recursive 'git status --short --branch'
 ```bash
 devup          # pregunta: todo / ligero / no; espera hasta 15 segundos
 devup -y       # apt update, upgrade y autoremove; después las CLI
-devup -l       # solo Firebase mediante npm, codex update y claude update
+devup -l       # solo Firebase mediante npm, codex update, claude update y grok update
 devup --boot   # pregunta una vez por arranque, únicamente con entrada interactiva
 ```
 
 Sin conexión, `--boot` lo intenta al abrir otra terminal. Varias terminales comparten el marcador de arranque; un bloqueo evita actualizaciones simultáneas. Si una actualización falla, las restantes se intentan y el comando termina con error y un resumen. Una actualización completa exitosa registra la fecha bajo `~/.cache/devup/` (o `XDG_CACHE_HOME`).
 
-Las herramientas ausentes se omiten. `devup` no instala NVM, Codex ni Claude; Firebase se instala/actualiza cuando está disponible npm. La configuración carga NVM antes de invocar el actualizador. Usa `TUNNING_DEVUP_BOOT=0` para omitir la pregunta de arranque en una sesión.
+Las herramientas ausentes se omiten. `devup` no instala NVM ni los [proveedores de IA](#proveedores-de-ia): esos los ofrece `setup.sh`. Antigravity no está en la lista porque se actualiza solo en segundo plano. Firebase se instala/actualiza cuando está disponible npm. La configuración carga NVM antes de invocar el actualizador. Usa `TUNNING_DEVUP_BOOT=0` para omitir la pregunta de arranque en una sesión.
 
 ## Google Cloud Shell
 
