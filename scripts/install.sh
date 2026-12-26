@@ -81,6 +81,8 @@ Uso: bash setup.sh [opciones]
   --no-extras                        Desactivar extras; requiere el indicador Bash.
   --git-nombre NOMBRE                Nombre global de Git (con terminal se pregunta).
   --git-correo CORREO                Correo global de Git (con terminal se pregunta).
+  --ia LISTA                         Proveedores de IA por instalar (con terminal se pregunta):
+                                     claude,codex,antigravity,grok, «todos» o «ninguno».
   --no-packages                      Solo instalar configuración y comandos.
   --target-dir RUTA                   Preparar un destino alternativo.
   --dry-run                          Mostrar cambios sin escribir el destino.
@@ -94,13 +96,14 @@ iconos_solicitados=''
 nombre_git_solicitado=''
 correo_git_solicitado=''
 extras_solicitados=''
+ia_solicitada=''
 omitir_paquetes=false
 simular_instalacion=false
 destino_solicitado=''
 while (($#)); do
     case $1 in
         -h|--help) mostrar_ayuda; exit 0 ;;
-        --profile|--prompt|--iconos|--git-nombre|--git-correo|--target-dir)
+        --profile|--prompt|--iconos|--git-nombre|--git-correo|--ia|--target-dir)
             opcion=$1
             (($# >= 2)) && [[ -n $2 && $2 != --* ]] || detener_con_error "$opcion requiere un valor."
             case $opcion in
@@ -109,6 +112,7 @@ while (($#)); do
                 --iconos) iconos_solicitados=$2 ;;
                 --git-nombre) nombre_git_solicitado=$2 ;;
                 --git-correo) correo_git_solicitado=$2 ;;
+                --ia) ia_solicitada=$2 ;;
                 --target-dir) destino_solicitado=$2 ;;
             esac
             shift 2 ;;
@@ -117,6 +121,7 @@ while (($#)); do
         --iconos=*) iconos_solicitados=${1#*=}; [[ -n $iconos_solicitados ]] || detener_con_error '--iconos requiere un valor.'; shift ;;
         --git-nombre=*) nombre_git_solicitado=${1#*=}; [[ -n $nombre_git_solicitado ]] || detener_con_error '--git-nombre requiere un valor.'; shift ;;
         --git-correo=*) correo_git_solicitado=${1#*=}; [[ -n $correo_git_solicitado ]] || detener_con_error '--git-correo requiere un valor.'; shift ;;
+        --ia=*) ia_solicitada=${1#*=}; [[ -n $ia_solicitada ]] || detener_con_error '--ia requiere un valor.'; shift ;;
         --target-dir=*) destino_solicitado=${1#*=}; [[ -n $destino_solicitado ]] || detener_con_error '--target-dir requiere un valor.'; shift ;;
         --extras)
             [[ $extras_solicitados != false ]] || detener_con_error '--extras y --no-extras son incompatibles.'
@@ -132,6 +137,7 @@ done
 case $perfil_solicitado in auto|wsl|ubuntu|debian|cloudshell) ;; *) detener_con_error "--profile: valor inválido: $perfil_solicitado." ;; esac
 case $iconos_solicitados in ''|emoji|nerd) ;; *) detener_con_error "--iconos: valor inválido: $iconos_solicitados." ;; esac
 case $indicador_solicitado in ''|bash|starship) ;; *) detener_con_error "--prompt: valor inválido: $indicador_solicitado." ;; esac
+[[ -z $ia_solicitada || $omitir_paquetes != true ]] || detener_con_error '--ia y --no-packages son incompatibles.'
 
 for herramienta_necesaria in git realpath mktemp cp mv chmod mkdir cmp cat stat rm date dirname uname; do
     command -v "$herramienta_necesaria" >/dev/null || detener_con_error "Se requiere el comando $herramienta_necesaria."
@@ -401,6 +407,16 @@ fi
 directorio_preparacion=$(mktemp -d /tmp/tunning-install.XXXXXX)
 preparar_archivo_bashrc "$directorio_destino/.bashrc"
 preparar_configuracion_git "$directorio_destino/.gitconfig"
+# Proveedores de IA: se eligen al principio y se instalan al final, con la configuración ya escrita,
+# para que lo que un instalador agregue a .bashrc no se pierda.
+proveedores_ia=()
+if [[ -n $ia_solicitada ]]; then
+    seleccion_ia=$(bash "$DIRECTORIO_REPOSITORIO/scripts/install-ia.sh" elegir "$directorio_destino" "$ia_solicitada") || detener_con_error '--ia: usa claude, codex, antigravity, grok, todos o ninguno.'
+    read -r -a proveedores_ia <<< "$seleccion_ia"
+elif [[ -t 0 && -t 2 && $omitir_paquetes != true && $simular_instalacion != true ]]; then
+    seleccion_ia=$(bash "$DIRECTORIO_REPOSITORIO/scripts/install-ia.sh" elegir "$directorio_destino") || detener_con_error 'Selección de proveedores de IA no válida.'
+    read -r -a proveedores_ia <<< "$seleccion_ia"
+fi
 preparar_identidad_git
 # El plan depende de los íconos: se rehace si la fuente no queda lista.
 planificar_instalacion() {
@@ -446,6 +462,7 @@ if [[ $instalar_fuente == true ]]; then
     if [[ $perfil == wsl ]]; then printf 'Fuente: JetBrainsMono Nerd Font Mono en tu usuario de Windows y en el perfil %s de Windows Terminal (con respaldo)\n' "${WSL_DISTRO_NAME:-de esta distribución}";
     else printf 'Fuente: JetBrainsMono Nerd Font Mono en %s/.local/share/fonts\n' "$directorio_destino"; fi
 fi
+if ((${#proveedores_ia[@]})); then printf 'IA: %s, con el instalador oficial de cada proveedor\n' "${proveedores_ia[*]}"; fi
 if [[ $simular_instalacion == true ]]; then exit 0; fi
 if [[ $omitir_paquetes != true ]]; then
     sudo apt-get update
@@ -471,6 +488,11 @@ if [[ $instalar_fuente == true ]] && ! bash "$DIRECTORIO_REPOSITORIO/scripts/ins
 fi
 if ((${#rutas_destino[@]})); then aplicar_cambios;
 else printf 'La configuración ya está actualizada.\n'; fi
+ia_completa=true
+if ((${#proveedores_ia[@]})); then
+    bash "$DIRECTORIO_REPOSITORIO/scripts/install-ia.sh" instalar "$directorio_destino" "${proveedores_ia[@]}" || ia_completa=false
+fi
 printf 'Configuración completa. Abre una terminal nueva o ejecuta: source ~/.bashrc\n'
 if [[ $perfil == wsl && $iconos_prompt == nerd ]]; then printf 'Windows Terminal: ciérralo y ábrelo para cargar la fuente. El esquema de colores está en configs/; consulta docs/USO.md.\n';
 elif [[ $perfil == wsl ]]; then printf 'Windows Terminal: el prompt usa emojis. Consulta docs/USO.md para instalar la fuente Nerd.\n'; fi
+[[ $ia_completa == true ]] || exit 1

@@ -16,6 +16,11 @@ comprueba que el archivo coincide con el revisado; la confianza también depende
 del proveedor y del código de Terminal Tuning. Los ejecutables normales ya presentes
 en `~/.local/bin` se conservan.
 
+Los [proveedores de IA](docs/USO.md#proveedores-de-ia) son la excepción: solo si los
+eliges, se ejecuta con tu usuario el instalador oficial de cada uno, sin huella fijada,
+porque cambia con cada versión. Sus direcciones están en
+[el script](scripts/install-ia.sh).
+
 La instalación no recupera sesiones ni claves de otros proyectos. `git sync`
 agrega todos los archivos no ignorados y publica en los remotos configurados;
 revisa esos archivos antes de usarlo. La firma no cifra su contenido. Consulta

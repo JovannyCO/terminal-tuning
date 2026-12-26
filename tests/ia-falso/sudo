@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# sudo simulado: anota la orden (apt) y no ejecuta nada.
+printf '%s\n' "$*" >> "$IA_ESTADO/sudo"

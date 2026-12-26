@@ -31,6 +31,31 @@ Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta 
 
 Los comandos instalados son archivos independientes: mover o borrar el checkout no los rompe. El instalador integra un bloque en `.bashrc` y configura `git sync`, `git syncPR` y `git syncPRmerge` en `.gitconfig`, conservando la firma y demás ajustes existentes. Con terminal pregunta tu nombre y correo globales de Git, con los actuales como valor predeterminado (Enter los conserva); sin terminal usa `--git-nombre` y `--git-correo`, o conserva los existentes. Esa identidad es la única firma de tus commits.
 
+### Proveedores de IA
+
+Con terminal, `bash setup.sh` pregunta qué CLI de IA instalar: una, varias, todas o ninguna (Enter). Marca las que ya tienes y las omite; una instalada solo en Windows no cuenta para WSL.
+
+| Proveedor | Id | Comando | Instalador oficial | Documentación |
+|---|---|---|---|---|
+| Claude Code (Anthropic) | `claude` | `claude` | `https://claude.ai/install.sh` | [Claude Code](https://code.claude.com/docs/en/setup) |
+| Codex (OpenAI) | `codex` | `codex` | `https://chatgpt.com/codex/install.sh` | [Codex CLI](https://github.com/openai/codex#installing-and-running-codex-cli) |
+| Antigravity (Google) | `antigravity` | `agy` | `https://antigravity.google/cli/install.sh` | [Antigravity CLI](https://antigravity.google/docs/install/?tab=cli) |
+| Grok (xAI) | `grok` | `grok` | `https://x.ai/cli/unified/install.sh` | [Grok Build](https://docs.x.ai/build/overview) |
+
+Para responder sin pregunta, o ver primero qué haría:
+
+```bash
+bash setup.sh --ia claude,codex
+bash setup.sh --ia todos --dry-run
+bash setup.sh --ia ninguno
+```
+
+Sin terminal y sin `--ia` no instala ninguna. `--no-packages` tampoco pregunta y no admite `--ia`.
+
+Es el binario nativo de cada proveedor, sin npm ni `sudo`, disponible en `~/.local/bin`. El instalador oficial se descarga completo por HTTPS antes de ejecutarse y comprueba el SHA del binario que baja; como cambia con cada versión, Terminal Tuning no fija su huella. Se ejecutan al final, con la configuración ya escrita: si uno falla, los demás y la configuración se completan, y `setup.sh` termina con error y dice cuál fue. Cada CLI pide iniciar sesión la primera vez que la abres.
+
+### Aplicar solo los archivos
+
 Para aplicar solo los archivos cuando ya tienes las dependencias, o inspeccionar primero los cambios:
 
 ```bash
@@ -149,13 +174,13 @@ git submodule foreach --recursive 'git status --short --branch'
 ```bash
 devup          # pregunta: todo / ligero / no; espera hasta 15 segundos
 devup -y       # apt update, upgrade y autoremove; después las CLI
-devup -l       # solo Firebase mediante npm, codex update y claude update
+devup -l       # solo Firebase mediante npm, codex update, claude update y grok update
 devup --boot   # pregunta una vez por arranque, únicamente con entrada interactiva
 ```
 
 Sin conexión, `--boot` lo intenta al abrir otra terminal. Varias terminales comparten el marcador de arranque; un bloqueo evita actualizaciones simultáneas. Si una actualización falla, las restantes se intentan y el comando termina con error y un resumen. Una actualización completa exitosa registra la fecha bajo `~/.cache/devup/` (o `XDG_CACHE_HOME`).
 
-Las herramientas ausentes se omiten. `devup` no instala NVM, Codex ni Claude; Firebase se instala/actualiza cuando está disponible npm. La configuración carga NVM antes de invocar el actualizador. Usa `TUNNING_DEVUP_BOOT=0` para omitir la pregunta de arranque en una sesión.
+Las herramientas ausentes se omiten. `devup` no instala NVM ni los [proveedores de IA](#proveedores-de-ia): esos los ofrece `setup.sh`. Antigravity no está en la lista porque se actualiza solo en segundo plano. Firebase se instala/actualiza cuando está disponible npm. La configuración carga NVM antes de invocar el actualizador. Usa `TUNNING_DEVUP_BOOT=0` para omitir la pregunta de arranque en una sesión.
 
 ## Google Cloud Shell
 
