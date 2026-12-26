@@ -13,12 +13,14 @@ apariencia de cada emulador y editor también depende de su interfaz.
 |---|---|---|---|
 | Ubuntu 26.04 sobre WSL2 | Prompt Bash con iconos Nerd Font (emojis si la fuente no queda lista), JetBrainsMono Nerd Font en el usuario de Windows y en el perfil de Windows Terminal (con respaldo), atajos, comandos y preferencias | Esquema de colores y demás apariencia en Windows Terminal; configuración de WSL | Instalación en el equipo de referencia y pruebas aisladas; distribución nueva pendiente |
 | Ubuntu 26.04 | Los mismos componentes, con la fuente en `~/.local/share/fonts`; extras opcionales desde APT | Colores en el emulador | Pruebas del instalador; revisión visual del emulador pendiente |
-| Debian 13 (Linux de ChromeOS) | Prompt con cápsulas y emojis, sin iconos Nerd Font, comandos y preferencias; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)): recarga de `.bashrc` y fastfetch; puntas redondeadas U+E0B4/U+E0B6 comprobadas en su Terminal |
+| Debian 13 (Linux de ChromeOS) | Prompt con cápsulas y emojis, sin iconos Nerd Font, comandos y preferencias; extras opcionales desde APT (amd64 y arm64) | Fuente y tema en la Terminal de ChromeOS | Revisado en una Chromebook real ([#37](https://github.com/JovannyCO/terminal-tuning/issues/37)): recarga de `.bashrc` y fastfetch; puntas redondeadas U+E0B4/U+E0B6 comprobadas en su Terminal; instalación de los cuatro proveedores de IA y `devup` ([#64](https://github.com/JovannyCO/terminal-tuning/issues/64)) |
 | Google Cloud Shell x86_64 | Inicialización de Google, Starship y extras en HOME, cápsulas con emojis sin iconos Nerd Font, logo de Google Cloud, Bash de respaldo | Tema/fuente disponibles en la interfaz; validación con promptTMP | Instalada en una sesión real de Cloud Shell Editor; cápsulas, logo y persistencia tras reconectar pendientes de revisión |
 | Otros sistemas o arquitecturas | Sin soporte declarado | Adaptar y probar antes de instalar | El instalador rechaza sistemas fuera de alcance; los extras Cloud requieren x86_64 |
 
 Debian 13 sobre WSL2 usa el perfil WSL. `--no-packages` aplica archivos y comandos, sin instalar las herramientas
 opcionales. `--target-dir` prepara archivos aislados; no activa otra terminal.
+La instalación real de los [proveedores de IA](USO.md#proveedores-de-ia) está pendiente de
+revisión en los entornos que no la mencionan en la tabla.
 Las pruebas no certifican autenticación, claves ni aplicaciones de tus proyectos.
 
 ## Debian 13 en Chromebook
