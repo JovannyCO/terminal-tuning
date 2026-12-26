@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# curl simulado para los proveedores de IA: entrega un instalador de mentira por cada dirección oficial.
+# Un archivo en $IA_ESTADO cambia el resultado: red-ID, html-ID, falla-ID o vacio-ID.
+set -euo pipefail
+[[ " $* " == *' --proto =https '* ]] || { echo 'curl falso: falta --proto =https' >&2; exit 1; }
+while (($#)); do
+    case $1 in https://*) url=$1 ;; --output) salida=$2; shift ;; esac
+    shift
+done
+printf '%s\n' "$url" >> "$IA_ESTADO/descargas"
+case $url in
+    https://claude.ai/install.sh) id=claude comando=claude ;;
+    https://chatgpt.com/codex/install.sh) id=codex comando=codex ;;
+    https://antigravity.google/cli/install.sh) id=antigravity comando=agy ;;
+    https://x.ai/cli/unified/install.sh) id=grok comando=grok ;;
+    *) exit 22 ;;
+esac
+[[ ! -e $IA_ESTADO/red-$id ]] || exit 6
+if [[ -e $IA_ESTADO/html-$id ]]; then echo '<!doctype html>' > "$salida"; exit 0; fi
+cat > "$salida" <<INSTALADOR
+#!/bin/sh
+echo "$id \${CODEX_NON_INTERACTIVE:-0} \$(ps -o comm= -p \$\$)" >> "$IA_ESTADO/ejecuciones"
+[ ! -e "$IA_ESTADO/falla-$id" ] || exit 3
+[ ! -e "$IA_ESTADO/vacio-$id" ] || exit 0
+case ":\$PATH:" in *":\$HOME/.local/bin:"*) ;; *) echo 'PATH sin .local/bin' >> "$IA_ESTADO/ejecuciones" ;; esac
+mkdir -p "\$HOME/.local/bin"
+printf '#!/bin/sh\n' > "\$HOME/.local/bin/$comando"; chmod +x "\$HOME/.local/bin/$comando"
+[ "$id" != antigravity ] || printf '\n# bloque de agy\n' >> "\$HOME/.bashrc"
+INSTALADOR

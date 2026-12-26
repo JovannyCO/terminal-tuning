@@ -43,8 +43,9 @@ Editor no permite instalar extensiones propias. Consulta las
 [limitaciones oficiales de Cloud Shell](https://docs.cloud.google.com/shell/docs/quotas-limits).
 
 Los extras iniciales están fijados a Starship **1.26.0**, eza **0.23.5** y
-fastfetch **2.69.0**, con SHA256 en el script. No se ejecutan instaladores
-descargados ni se usa `latest`. Las copias ejecutables existentes en
+fastfetch **2.69.0**, con SHA256 en el script. Para ellos no se ejecutan instaladores
+descargados ni se usa `latest`; los [proveedores de IA](USO.md#proveedores-de-ia) que
+elijas sí usan su instalador oficial, y sus binarios ocupan parte de esos 5 GB. Las copias ejecutables existentes en
 `~/.local/bin` se conservan, aunque sean de otra versión. Las actualizaciones
 de esos valores deben revisar el proveedor, el digest y el funcionamiento del
 archivo; `devup` no actualiza estas tres herramientas.

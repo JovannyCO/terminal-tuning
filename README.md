@@ -25,6 +25,7 @@ Creé Terminal Tuning para conservar esa preparación en un repositorio público
 | Volver a trabajar sin reconstruir cada ajuste | Instalación que detecta el entorno, conserva preferencias y valida todo antes de escribir | [Instalador](scripts/install.sh) |
 | Saber dónde estás y si un comando falló | Prompt con directorio, rama Git, reloj y estado del último comando | [Prompt Bash](configs/prompt-bash.sh) |
 | Publicar un proyecto sin olvidar sus submódulos | `git sync` procesa primero los hijos y después sus padres, conservando sus ramas y la política de firma | [Sincronización Git](scripts/git-sync.sh) |
+| Elegir tus CLI de IA al preparar el equipo | El instalador pregunta cuáles instalar (Claude Code, Codex, Antigravity y Grok) y usa el instalador oficial de cada proveedor | [Proveedores de IA](docs/USO.md#proveedores-de-ia) |
 | Mantener las herramientas al día | `devup` ofrece actualización completa o ligera y resume los errores | [Actualizador](scripts/devup.sh) |
 
 Puedes inspeccionar los cambios con `--dry-run`, preparar una instalación aislada y revisar la sintaxis y los enlaces con [el verificador local](scripts/verify.sh).
@@ -40,7 +41,7 @@ bash setup.sh
 source ~/.bashrc
 ```
 
-El instalador detecta Ubuntu/WSL2, Debian o Cloud Shell. Ubuntu, WSL2 y Debian utilizan el prompt Bash. En WSL2 y Ubuntu, el instalador pone JetBrainsMono Nerd Font (en WSL2, en Windows y su Terminal) y muestra los iconos de la terminal de referencia; si la fuente no queda lista, y siempre en Debian y Cloud Shell, usa cápsulas con emojis que se ven con la fuente predeterminada. Los comandos quedan instalados en tu usuario y siguen funcionando aunque muevas el checkout.
+El instalador detecta Ubuntu/WSL2, Debian o Cloud Shell. Ubuntu, WSL2 y Debian utilizan el prompt Bash. En WSL2 y Ubuntu, el instalador pone JetBrainsMono Nerd Font (en WSL2, en Windows y su Terminal) y muestra los iconos de la terminal de referencia; si la fuente no queda lista, y siempre en Debian y Cloud Shell, usa cápsulas con emojis que se ven con la fuente predeterminada. Los comandos quedan instalados en tu usuario y siguen funcionando aunque muevas el checkout. También pregunta qué [proveedores de IA](docs/USO.md#proveedores-de-ia) instalar; Enter no instala ninguno.
 
 Si ya tienes las dependencias, puedes inspeccionar los cambios antes de aplicarlos:
 

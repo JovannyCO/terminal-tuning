@@ -31,6 +31,31 @@ Puedes invocar `setup.sh` por ruta absoluta desde cualquier directorio. Detecta 
 
 Los comandos instalados son archivos independientes: mover o borrar el checkout no los rompe. El instalador integra un bloque en `.bashrc` y configura `git sync`, `git syncPR` y `git syncPRmerge` en `.gitconfig`, conservando la firma y demás ajustes existentes. Con terminal pregunta tu nombre y correo globales de Git, con los actuales como valor predeterminado (Enter los conserva); sin terminal usa `--git-nombre` y `--git-correo`, o conserva los existentes. Esa identidad es la única firma de tus commits.
 
+### Proveedores de IA
+
+Con terminal, `bash setup.sh` pregunta qué CLI de IA instalar: una, varias, todas o ninguna (Enter). Marca las que ya tienes y las omite; una instalada solo en Windows no cuenta para WSL.
+
+| Proveedor | Id | Comando | Instalador oficial | Documentación |
+|---|---|---|---|---|
+| Claude Code (Anthropic) | `claude` | `claude` | `https://claude.ai/install.sh` | [Claude Code](https://code.claude.com/docs/en/setup) |
+| Codex (OpenAI) | `codex` | `codex` | `https://chatgpt.com/codex/install.sh` | [Codex CLI](https://github.com/openai/codex#installing-and-running-codex-cli) |
+| Antigravity (Google) | `antigravity` | `agy` | `https://antigravity.google/cli/install.sh` | [Antigravity CLI](https://antigravity.google/docs/install/?tab=cli) |
+| Grok (xAI) | `grok` | `grok` | `https://x.ai/cli/unified/install.sh` | [Grok Build](https://docs.x.ai/build/overview) |
+
+Para responder sin pregunta, o ver primero qué haría:
+
+```bash
+bash setup.sh --ia claude,codex
+bash setup.sh --ia todos --dry-run
+bash setup.sh --ia ninguno
+```
+
+Sin terminal y sin `--ia` no instala ninguna. `--no-packages` tampoco pregunta y no admite `--ia`.
+
+Es el binario nativo de cada proveedor, sin npm ni `sudo`, disponible en `~/.local/bin`. El instalador oficial se descarga completo por HTTPS antes de ejecutarse y comprueba el SHA del binario que baja; como cambia con cada versión, Terminal Tuning no fija su huella. Se ejecutan al final, con la configuración ya escrita: si uno falla, los demás y la configuración se completan, y `setup.sh` termina con error y dice cuál fue. Cada CLI pide iniciar sesión la primera vez que la abres.
+
+### Aplicar solo los archivos
+
 Para aplicar solo los archivos cuando ya tienes las dependencias, o inspeccionar primero los cambios:
 
 ```bash
